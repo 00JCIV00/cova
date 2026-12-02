@@ -5,24 +5,13 @@ const cova = @import("cova");
 // We need to add any Enums we're using to our Value Config.
 pub const CommandT = cova.Command.Custom(.{
     .val_config = .{
-        .custom_types = &.{ log.Level },
+        .custom_types = &.{log.Level},
     },
 });
 pub const setup_cmd = CommandT{
     .name = "logger",
     .description = "A small demo of using the Log Level Enum as an Option.",
-    .opts = &.{
-        .{
-            .name = "log_level",
-            .description = "An Option using the `log.Level` Enum.",
-            .long_name = "log-level",
-            .mandatory = true,
-            .val = CommandT.ValueT.ofType(log.Level, .{
-                .name = "log_level_val",
-                .description = " This Value will handle the Enum."
-            })
-        }
-    },
+    .opts = &.{.{ .name = "log_level", .description = "An Option using the `log.Level` Enum.", .long_name = "log-level", .mandatory = true, .val = CommandT.ValueT.ofType(log.Level, .{ .name = "log_level_val", .description = " This Value will handle the Enum." }) }},
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -50,5 +39,5 @@ pub fn main(init: std.process.Init) !void {
         log.err("The provided Log Level was invalid.", .{});
         return;
     };
-    log.info("Provided Log Level: {t}", .{ log_lvl });
+    log.info("Provided Log Level: {t}", .{log_lvl});
 }

@@ -10,7 +10,7 @@
 //!
 //! # Command w/ Options and Values
 //! myapp -d "This Value belongs to the 'd' Option." --toggle "This is a standalone Value."
-//! 
+//!
 //! # Command w/ Sub Command
 //! myapp --opt "Option for 'myapp' Command." subcmd --subcmd_opt "Option for 'subcmd' Sub Command."
 //! ```
@@ -36,11 +36,11 @@ const toUpper = ascii.toUpper;
 
 const Option = @import("Option.zig");
 const Value = @import("Value.zig");
+const compat = @import("compat.zig");
 const utils = @import("utils.zig");
 const MultiSliceF = utils.MultiSliceFormatter;
 
-
-/// Config for custom Command Types. 
+/// Config for custom Command Types.
 pub const Config = struct {
     /// Option Config for this Command Type.
     opt_config: Option.Config = .{},
@@ -48,7 +48,7 @@ pub const Config = struct {
     val_config: Value.Config = .{},
 
     /// The Global Help Prefix for all instances of this Command Type.
-    /// This can be overwritten per instance using the `help_prefix` field. 
+    /// This can be overwritten per instance using the `help_prefix` field.
     global_help_prefix: []const u8 = "",
 
     /// A custom Help function to override the default `help()` function globally for ALL Command instances of this custom Command Type.
@@ -58,7 +58,7 @@ pub const Config = struct {
     /// 1. CommandT (This should be the `self` parameter. As such it needs to match the Command Type the function is being called on.)
     /// 2. Writer (This is the Writer that will be written to.)
     /// 3. Allocator (This does not have to be used within the function, but must be supported in case it's needed. If `null` is passed, this function was called at Comptime.)
-    global_help_fn: ?*const fn(anytype, anytype, ?mem.Allocator)anyerror!void = null,
+    global_help_fn: ?*const fn (anytype, anytype, ?mem.Allocator) anyerror!void = null,
     /// A custom Usage function to override the default `usage()` function globally for ALL Command instances of this custom Command Type.
     /// This function is 1st in precedence.
     ///
@@ -66,7 +66,7 @@ pub const Config = struct {
     /// 1. CommandT (This should be the `self` parameter. As such it needs to match the Command Type the function is being called on.)
     /// 2. Writer (This is the Writer that will be written to.)
     /// 3. Allocator (This does not have to be used within the function, but must be supported in case it's needed. If `null` is passed, this function was called at Comptime.)
-    global_usage_fn: ?*const fn(anytype, anytype, ?mem.Allocator)anyerror!void = null,
+    global_usage_fn: ?*const fn (anytype, anytype, ?mem.Allocator) anyerror!void = null,
 
     /// Help Category Order.
     /// The order that Help Categories will be written when writing a Help Message.
@@ -97,7 +97,7 @@ pub const Config = struct {
     /// 2. String (Command Name)
     /// 3. String (Indent)
     /// 4. String (Command Description)
-    help_header_fmt: []const u8 = 
+    help_header_fmt: []const u8 =
         \\HELP:
         \\{s}COMMAND: {s}
         \\
@@ -114,7 +114,7 @@ pub const Config = struct {
     /// 1. String (Indent)
     /// 2. Format (Aliases)
     /// Note, there will be curly-brackets `{}` surrounding the list due to how Zig handles printing `[]const []const u8`.
-    cmd_alias_fmt: []const u8 = 
+    cmd_alias_fmt: []const u8 =
         \\{s}ALIAS(ES): {f}
         \\
         \\
@@ -123,7 +123,7 @@ pub const Config = struct {
     /// Must support the following format types in this order:
     /// 1. String (Indent)
     /// 2. String (Command)
-    usage_header_fmt: []const u8 = 
+    usage_header_fmt: []const u8 =
         \\USAGE:
         \\{s}{s} 
     ,
@@ -147,7 +147,7 @@ pub const Config = struct {
     /// Sub Commands Usage Format.
     /// Must support the following format types in this order:
     /// 1. String (Command Name)
-    subcmds_usage_fmt: []const u8 = "{s}", 
+    subcmds_usage_fmt: []const u8 = "{s}",
     /// Sub Commands Alias List Format.
     /// Must support the following format types in this order:
     /// 1. Format (Aliases)
@@ -189,9 +189,8 @@ pub const Config = struct {
     /// The minimum length for an Abbreviated Command Name.
     abbreviated_min_len: u16 = 3,
 
-
     /// Help Categories.
-    pub const HelpCategory = enum{
+    pub const HelpCategory = enum {
         /// The `global_help_prefix` or `help_prefix`.
         prefix,
         /// The `usage()` function which can be overwritten.
@@ -211,7 +210,7 @@ pub const Config = struct {
     };
 
     /// Configuration for `optimized()`.
-    pub const OptimizeConfig = struct{
+    pub const OptimizeConfig = struct {
         /// Set all `_fmt` fields to `""`.
         /// This is useful for trimming down the binary size if Cova's Usage/Help functionality isn't being used.
         no_formats: bool = true,
@@ -230,8 +229,8 @@ pub const Config = struct {
         config.opt_config = Option.Config.optimized(OptimizeConfig, optimize_config);
         config.val_config = Value.Config.optimized(OptimizeConfig, optimize_config);
         if (optimize_config.no_formats) {
-            inline for (meta.fields(@This())) |field| {
-                if (mem.endsWith(u8, field.name, "_fmt")) @field(config, field.name) = "";
+            inline for (@typeInfo(@This()).@"struct".field_names) |field_name| {
+                if (mem.endsWith(u8, field_name, "_fmt")) @field(config, field_name) = "";
             }
         }
         const conf = config;
@@ -240,7 +239,9 @@ pub const Config = struct {
 };
 
 /// Create a Command Type with the Base (default) configuration.
-pub fn Base() type { return Custom(.{}); }
+pub fn Base() type {
+    return Custom(.{});
+}
 
 /// Create a Custom Command Type from the provided Config (`config`).
 pub fn Custom(comptime config: Config) type {
@@ -341,15 +342,14 @@ pub fn Custom(comptime config: Config) type {
         /// Check (`Command.Config`) for details.
         pub const abbreviated_min_len = config.abbreviated_min_len;
 
-
         /// The Root Allocator for this Command.
         /// This is the Allocator provided to `init()`.
-        /// 
+        ///
         /// **Internal Use.**
         _root_alloc: ?mem.Allocator = null,
         /// The Arena Allocator for this Command.
         /// This is created by wrapping the Root Allocator provided to `init()`.
-        /// 
+        ///
         /// **Internal Use.**
         _arena: ?heap.ArenaAllocator = null,
         /// The Allocator for this Command.
@@ -410,7 +410,7 @@ pub fn Custom(comptime config: Config) type {
         /// During parsing, mandate that all Values for this Command must be filled, otherwise error out.
         /// This should generally be set to `true`. Prefer to use Options over Values for Arguments that are not mandatory.
         vals_mandatory: bool = config.global_vals_mandatory,
-        /// Allows this Command to inherit Options 
+        /// Allows this Command to inherit Options
         allow_inheritable_opts: bool = config.global_allow_inheritable_opts,
         /// During parsing, mandate that THIS Command, and its aliases, must be used in a case-sensitive manner.
         /// This will NOT affect Command Validation nor Tab-Completion.
@@ -433,7 +433,7 @@ pub fn Custom(comptime config: Config) type {
         };
 
         /// Config for Getting Options and Values.
-        pub const GetConfig = struct{
+        pub const GetConfig = struct {
             /// An optional Argument Group to filter the returned Options or Values.
             arg_group: ?[]const u8 = null,
             /// A filter for the status of an Option or Value
@@ -447,7 +447,7 @@ pub fn Custom(comptime config: Config) type {
         };
 
         /// Argument Groups Types for `checkGroup()`.
-        pub const ArgumentGroupType = enum{
+        pub const ArgumentGroupType = enum {
             all,
             command,
             option,
@@ -519,15 +519,15 @@ pub fn Custom(comptime config: Config) type {
         /// This is useful for analyzing Commands that DO NOT have Sub Commands that need to be subsequently analyzed.
         pub fn checkSubCmd(self: *const @This(), cmd_name: []const u8) bool {
             return //
-                if (self.subCmd()) |cmd| mem.eql(u8, cmd.name, cmd_name) //
-                else false;
+            if (self.subCmd()) |cmd| mem.eql(u8, cmd.name, cmd_name) //
+            else false;
         }
-        /// Returns the active Sub Command of this Command if it matches the provided Name (`cmd_name`). 
+        /// Returns the active Sub Command of this Command if it matches the provided Name (`cmd_name`).
         /// This is useful for analyzing Commands that DO have Sub Commands that need to be subsequently analyzed.
         pub fn matchSubCmd(self: *const @This(), cmd_name: []const u8) ?*const @This() {
             return //
-                if (self.checkSubCmd(cmd_name)) self.subCmd().? //
-                else null;
+            if (self.checkSubCmd(cmd_name)) self.subCmd().? //
+            else null;
         }
 
         /// Gets a StringHashMap of the Options from this Command that have a set Value using its initialization Allocator.
@@ -559,7 +559,7 @@ pub fn Custom(comptime config: Config) type {
             return map;
         }
         /// Config for Checking or Matching multiple Options from this Command.
-        pub const OptionsCheckConfig = struct{
+        pub const OptionsCheckConfig = struct {
             /// The type of Boolean Logic to be used when checking or matching Options.
             logic: CheckLogic = .OR,
             /// The maximum number of Options allowed for XOR Logic.
@@ -569,7 +569,7 @@ pub fn Custom(comptime config: Config) type {
             opt_group: ?[]const u8 = null,
 
             /// Boolean Logic types for checking/matching Options.
-            pub const CheckLogic = enum{
+            pub const CheckLogic = enum {
                 /// All Options from the provided list must be set.
                 AND,
                 /// At least one Option from the provided list must be set.
@@ -717,32 +717,32 @@ pub fn Custom(comptime config: Config) type {
         pub fn checkFlag(self: *const @This(), flag_name: []const u8) bool {
             return ( //
                 (self.subCmd() != null and mem.eql(u8, self.subCmd().?.name, flag_name)) or //
-                checkOpt: {
-                    if (self.opts != null) {
-                        for (self.opts.?) |opt| {
-                            if ( //
-                                mem.eql(u8, opt.name, flag_name) and  //
-                                mem.eql(u8, opt.val.childType(), "bool") and  //
-                                opt.val.getAs(bool) catch false //
-                            ) //
-                                break :checkOpt true;
+                    checkOpt: {
+                        if (self.opts != null) {
+                            for (self.opts.?) |opt| {
+                                if ( //
+                                mem.eql(u8, opt.name, flag_name) and //
+                                    mem.eql(u8, opt.val.childType(), "bool") and //
+                                    opt.val.getAs(bool) catch false //
+                                ) //
+                                    break :checkOpt true;
+                            }
                         }
-                    }
-                    break :checkOpt false;
-                } or //
-                checkVal: {
-                    if (self.vals != null) {
-                        for (self.vals.?) |val| {
-                            if ( //
+                        break :checkOpt false;
+                    } or //
+                    checkVal: {
+                        if (self.vals != null) {
+                            for (self.vals.?) |val| {
+                                if ( //
                                 mem.eql(u8, val.name(), flag_name) and //
-                                mem.eql(u8, val.childType(), "bool") and //
-                                val.getAs(bool) catch false //
-                            ) //
-                                break :checkVal true;
+                                    mem.eql(u8, val.childType(), "bool") and //
+                                    val.getAs(bool) catch false //
+                                ) //
+                                    break :checkVal true;
+                            }
                         }
-                    }
-                    break :checkVal false;
-                } //
+                        break :checkVal false;
+                    } //
             );
         }
 
@@ -754,32 +754,29 @@ pub fn Custom(comptime config: Config) type {
             const alloc = self._alloc orelse return error.CommandNotInitialized;
             for (help_category_order) |cat| {
                 switch (cat) {
-                    .prefix => try writer.print("{s}\n", .{ self.help_prefix }),
+                    .prefix => try writer.print("{s}\n", .{self.help_prefix}),
                     .usage => try self.usage(writer),
                     .header => {
-                        try writer.print(help_header_fmt, .{ 
-                            indent_fmt, self.name, 
-                            indent_fmt, self.description 
-                        });
+                        try writer.print(help_header_fmt, .{ indent_fmt, self.name, indent_fmt, self.description });
                     },
-                    .aliases => { 
+                    .aliases => {
                         if (self.alias_names) |aliases| //
-                            try writer.print(cmd_alias_fmt, .{ indent_fmt, MultiSliceF{ .slices = aliases } }); 
+                            try writer.print(cmd_alias_fmt, .{ indent_fmt, MultiSliceF{ .slices = aliases } });
                     },
                     .examples => showExamples: {
                         if (!include_examples) //
                             break :showExamples;
                         const examples = self.examples orelse break :showExamples;
-                        try writer.print(examples_header_fmt, .{ indent_fmt });
+                        try writer.print(examples_header_fmt, .{indent_fmt});
                         for (examples) |example| {
-                            try writer.print("{s}{s}", .{ indent_fmt, indent_fmt } );
-                            try writer.print(example_fmt, .{ example });
+                            try writer.print("{s}{s}", .{ indent_fmt, indent_fmt });
+                            try writer.print(example_fmt, .{example});
                             try writer.print("\n", .{});
                         }
                         try writer.print("\n", .{});
                     },
                     .commands => if (self.sub_cmds) |sub_cmds| {
-                        try writer.print(subcmds_help_title_fmt, .{ indent_fmt });
+                        try writer.print(subcmds_help_title_fmt, .{indent_fmt});
                         var cmd_map: StringArrayHashMap(@This()) = .empty;
                         defer cmd_map.deinit(alloc);
                         for (sub_cmds) |cmd| //
@@ -807,7 +804,7 @@ pub fn Custom(comptime config: Config) type {
                                         try writer.print(subcmds_help_fmt, .{ cmd.name, cmd.description });
                                         if (cmd.alias_names) |aliases| {
                                             try writer.print("\n{s}{s}{s}", .{ indent_fmt, indent_fmt, indent_fmt });
-                                            try writer.print(subcmd_alias_fmt, .{ MultiSliceF{ .slices = aliases } });
+                                            try writer.print(subcmd_alias_fmt, .{MultiSliceF{ .slices = aliases }});
                                         }
                                         try writer.print("\n", .{});
                                         try remove_list.append(alloc, cmd.name);
@@ -833,7 +830,7 @@ pub fn Custom(comptime config: Config) type {
                         try writer.print("\n", .{});
                     },
                     .options => if (self.opts) |opts| {
-                        try writer.print(opts_help_title_fmt, .{ indent_fmt });
+                        try writer.print(opts_help_title_fmt, .{indent_fmt});
                         var opt_map: StringArrayHashMap(OptionT) = .empty;
                         defer opt_map.deinit(alloc);
                         for (opts) |opt| //
@@ -883,7 +880,7 @@ pub fn Custom(comptime config: Config) type {
                         try writer.print("\n", .{});
                     },
                     .values => if (self.vals) |vals| {
-                        try writer.print(vals_help_title_fmt, .{ indent_fmt });
+                        try writer.print(vals_help_title_fmt, .{indent_fmt});
                         var val_map: StringArrayHashMap(ValueT) = .empty;
                         defer val_map.deinit(alloc);
                         for (vals) |val| //
@@ -926,7 +923,7 @@ pub fn Custom(comptime config: Config) type {
                         }
                         try writer.print("\n", .{});
                     },
-                 }
+                }
             }
             if (auto_flush) //
                 try writer.flush();
@@ -947,7 +944,7 @@ pub fn Custom(comptime config: Config) type {
                     }
                     try opt.usage(writer);
                     if (idx == opts.len - 1) post_sep = "";
-                    try writer.print("{s}", .{ post_sep });
+                    try writer.print("{s}", .{post_sep});
                 }
                 if (hidden_count < opts.len) //
                     try writer.print("\n{s}{s} ", .{ indent_fmt, self.name });
@@ -957,7 +954,7 @@ pub fn Custom(comptime config: Config) type {
                 for (vals, 0..) |val, idx| {
                     try val.usage(writer);
                     if (idx == vals.len - 1) post_sep = "";
-                    try writer.print("{s}", .{ post_sep });
+                    try writer.print("{s}", .{post_sep});
                 }
                 try writer.print("\n{s}{s} ", .{ indent_fmt, self.name });
             }
@@ -965,9 +962,9 @@ pub fn Custom(comptime config: Config) type {
                 var post_sep: []const u8 = " | ";
                 for (cmds, 0..) |cmd, idx| {
                     if (cmd.hidden) continue;
-                    try writer.print(subcmds_usage_fmt, .{ cmd.name });
+                    try writer.print(subcmds_usage_fmt, .{cmd.name});
                     if (idx == cmds.len - 1) post_sep = "";
-                    try writer.print("{s}", .{ post_sep });
+                    try writer.print("{s}", .{post_sep});
                 }
             }
             try writer.print("\n\n", .{});
@@ -1004,8 +1001,8 @@ pub fn Custom(comptime config: Config) type {
             /// Be sure to set the counterpart to this flag in the `ToConfig` if this Command will be converted back to a Struct or Union.
             convert_syntax: bool = true,
             /// Attempt to create Short Options.
-            /// This will attempt to make a short option name from the first letter of the field name in lowercase then uppercase, 
-            /// sequentially working through each next letter if the previous one has already been used. 
+            /// This will attempt to make a short option name from the first letter of the field name in lowercase then uppercase,
+            /// sequentially working through each next letter if the previous one has already been used.
             /// (Note, user must deconflict for 'u' and 'h' if using auto-generated Usage/Help Options.)
             attempt_short_opts: bool = true,
             /// A list of Option Short Names to Exclude if attempting to create Short Options.
@@ -1038,7 +1035,7 @@ pub fn Custom(comptime config: Config) type {
             /// Note, for Functions, the Argument Names and Descriptions must be given in the proper Parameter order.
             ///
             /// Format: `.{ "argument_name", "Description of the Argument." }`
-            sub_descriptions: []const struct { []const u8, []const u8 } = &.{ .{ "__nosubdescriptionsprovided__", "" } },
+            sub_descriptions: []const struct { []const u8, []const u8 } = &.{.{ "__nosubdescriptionsprovided__", "" }},
             /// During parsing, mandate that a Sub Command be used with a Command if one is available.
             /// This will not include Usage/Help Commands.
             sub_cmds_mandatory: bool = config.global_sub_cmds_mandatory,
@@ -1056,7 +1053,7 @@ pub fn Custom(comptime config: Config) type {
             /// Max number of Values.
             max_vals: u8 = max_args,
         };
-        
+
         /// Create a Command from the provided Type (`FromT`).
         /// The provided Type must be a Comptime-known Function, Struct, or Union.
         pub fn from(comptime FromT: type, comptime from_config: FromConfig) @This() {
@@ -1097,9 +1094,11 @@ pub fn Custom(comptime config: Config) type {
             // TODO: Make this a nullable field and just use null conditional syntax for adding descriptions below.
             const arg_descriptions = StaticStringMap([]const u8).initComptime(from_config.sub_descriptions);
 
-            const fields = meta.fields(FromT);
+            const fields = compat.fields(FromT);
             const start_idx = if (from_config.ignore_first) 1 else 0;
-            inline for (fields[start_idx..]) |field| {
+            inline for (fields, 0..) |desc, desc_idx| {
+                if (desc_idx < start_idx) continue;
+                const field: compat.Field(desc.name, desc.type, desc.default_ptr) = .{};
                 if (from_config.ignore_prefix) |prefix| {
                     if (field.name.len > prefix.len and mem.eql(u8, field.name[0..prefix.len], prefix)) continue;
                 }
@@ -1153,7 +1152,7 @@ pub fn Custom(comptime config: Config) type {
                     // Options
                     // TODO - Handle Command Types passed as Optionals?
                     .optional => {
-                        from_opts[opts_idx] = (OptionT.from(field, .{ 
+                        from_opts[opts_idx] = (OptionT.from(field, .{
                             .name = arg_name,
                             .short_name = if (from_config.attempt_short_opts) optShortName(
                                 arg_name,
@@ -1170,14 +1169,14 @@ pub fn Custom(comptime config: Config) type {
                     // Values
                     .bool, .int, .float, .pointer, .@"enum" => {
                         if (from_config.default_val_opts and field.default_value_ptr != null) {
-                            from_opts[opts_idx] = (OptionT.from(field, .{ 
+                            from_opts[opts_idx] = (OptionT.from(field, .{
                                 .name = arg_name,
                                 .short_name = if (from_config.attempt_short_opts) optShortName(
-                                    arg_name, 
-                                    short_names, 
+                                    arg_name,
+                                    short_names,
                                     &short_idx,
                                     from_config.excluded_short_opts,
-                                ) else null, 
+                                ) else null,
                                 .long_name = arg_name,
                                 .ignore_incompatible = from_config.ignore_incompatible,
                                 .opt_description = arg_description,
@@ -1201,11 +1200,11 @@ pub fn Custom(comptime config: Config) type {
                                 from_opts[opts_idx] = OptionT.from(field, .{
                                     .name = arg_name,
                                     .short_name = if (from_config.attempt_short_opts) optShortName(
-                                        arg_name, 
-                                        short_names, 
+                                        arg_name,
+                                        short_names,
                                         &short_idx,
                                         from_config.excluded_short_opts,
-                                    ) else null, 
+                                    ) else null,
                                     .long_name = arg_name,
                                     .ignore_incompatible = from_config.ignore_incompatible,
                                     .opt_description = arg_description orelse "The '" ++ arg_name ++ "' Value.",
@@ -1269,12 +1268,8 @@ pub fn Custom(comptime config: Config) type {
                 for (arg_name) |char| {
                     const ul_chars: [2]u8 = .{ toLower(char), toUpper(char) };
                     for (ul_chars) |ul| {
-                        if (
-                            short_idx.* > 0 and (
-                                utils.indexOfEql(u8, short_names[0..short_idx.*], ul) != null or
-                                utils.indexOfEql(u8, excluded_short_opts[0..], ul) != null
-                            )
-                        ) continue;
+                        if (short_idx.* > 0 and (utils.indexOfEql(u8, short_names[0..short_idx.*], ul) != null or
+                            utils.indexOfEql(u8, excluded_short_opts[0..], ul) != null)) continue;
                         short_names[short_idx.*] = ul;
                         short_idx.* += 1;
                         break :shortName ul;
@@ -1303,12 +1298,13 @@ pub fn Custom(comptime config: Config) type {
             const from_vals = from_vals_buf[0..];
             var vals_idx: u8 = 0;
             const arg_details = from_config.sub_descriptions; //StaticStringMap([]const u8).initComptime(from_config.sub_descriptions);
-            const params = from_info.@"fn".params;
+            const params = from_info.@"fn".param_types;
             const start_idx = //
                 if (from_config.ignore_first) 1 //
                 else 0;
-            inline for (params[start_idx..], 0..) |param, idx| {
-                const ParamT = param.type orelse @compileError(fmt.comptimePrint("Missing Parameter Type: {d}", .{ idx }));
+            inline for (params[start_idx..], 0..) |maybe_param, idx| {
+                const ParamT = maybe_param orelse @compileError(fmt.comptimePrint("Missing Parameter Type: {d}", .{idx}));
+                const param: compat.Field("", ParamT, null) = .{};
                 switch (ParamT) {
                     Io, mem.Allocator => continue,
                     else => {},
@@ -1322,9 +1318,9 @@ pub fn Custom(comptime config: Config) type {
                     .@"fn", .@"struct", .@"union" => {
                         const sub_config = comptime subConfig: {
                             var new_config = from_config;
-                            new_config.cmd_name = arg_name orelse "cmd-" ++ &.{ cmds_idx + 48 };
+                            new_config.cmd_name = arg_name orelse "cmd-" ++ &.{cmds_idx + 48};
                             new_config.cmd_description = arg_description orelse "The '" ++ new_config.cmd_name ++ "' Command.";
-                            new_config.sub_descriptions = &.{ .{ "__nosubdescriptionsprovided__", "" } };
+                            new_config.sub_descriptions = &.{.{ "__nosubdescriptionsprovided__", "" }};
                             break :subConfig new_config;
                         };
                         from_cmds[cmds_idx] = from(ParamT, sub_config);
@@ -1345,18 +1341,14 @@ pub fn Custom(comptime config: Config) type {
                         switch (ary_info) {
                             // Values
                             .bool, .int, .float, .optional, .pointer, .@"enum" => {
-                                from_vals[vals_idx] = ValueT.from(param, .{
-                                    .ignore_incompatible = from_config.ignore_incompatible,
-                                    .val_name = arg_name orelse "val-" ++ .{ '0', (vals_idx + 48) },
-                                    .val_description = arg_description orelse ""
-                                }) orelse continue;
+                                from_vals[vals_idx] = ValueT.from(param, .{ .ignore_incompatible = from_config.ignore_incompatible, .val_name = arg_name orelse "val-" ++ .{ '0', (vals_idx + 48) }, .val_description = arg_description orelse "" }) orelse continue;
                                 vals_idx += 1;
                             },
                             else => if (!from_config.ignore_incompatible) @compileError("The parameter of Type 'Array' is incompatible. Arrays must contain one of the following Types: Bool, Int, Float, Pointer (const u8), or their Optional counterparts."),
                         }
                     },
                     // Incompatible
-                    else => if (!from_config.ignore_incompatible) @compileError("The parameter of Type '" ++ @typeName(param.type) ++ "' is incompatible as it cannot be converted to a Command or Value."),
+                    else => if (!from_config.ignore_incompatible) @compileError("The parameter of Type '" ++ @typeName(ParamT) ++ "' is incompatible as it cannot be converted to a Command or Value."),
                 }
             }
 
@@ -1423,19 +1415,17 @@ pub fn Custom(comptime config: Config) type {
                 const opts_idx = //
                     if (self.opts) |opts| optsIdx: {
                         var idx: u8 = 0;
-                        for (opts) |opt| { 
-                            if (
-                                opt.val.isSet() and
+                        for (opts) |opt| {
+                            if (opt.val.isSet() and
                                 !mem.eql(u8, opt.name, "usage") and
-                                !mem.eql(u8, opt.name, "help")
-                            ) idx += 1; 
+                                !mem.eql(u8, opt.name, "help")) idx += 1;
                         }
                         break :optsIdx idx;
                     } //
                     else 0;
                 const total_idx = vals_idx + opts_idx;
                 if (total_idx > 1) {
-                    log.err("Commands from Unions can only hold 1 Value or Option, but '{d}' were given.", .{ total_idx });
+                    log.err("Commands from Unions can only hold 1 Value or Option, but '{d}' were given.", .{total_idx});
                     return error.ExpectedOnlyOneValOrOpt;
                 }
             }
@@ -1451,8 +1441,9 @@ pub fn Custom(comptime config: Config) type {
             };
             defer alloc.free(vals);
             var out: ToT = undefined;
-            const fields = meta.fields(ToT);
-            inline for (fields) |field| {
+            const fields = compat.fields(ToT);
+            inline for (fields) |desc| {
+                const field: compat.Field(desc.name, desc.type, desc.default_ptr) = .{};
                 if (field.type == @This() or field.type == OptionT or field.type == ValueT) //
                     continue;
                 var arg_name_buf: [field.name.len]u8 = field.name[0..].*;
@@ -1482,11 +1473,12 @@ pub fn Custom(comptime config: Config) type {
                                     @field(out, field.name) = //
                                         if (field.default_value_ptr) |def_val| //
                                             @as(*const field.type, @ptrCast(@alignCast(def_val))).* //
-                                        else null;
+                                        else
+                                            null;
                                     break;
                                 }
                                 if (type_info == .@"union") //
-                                    return @unionInit(ToT, field.name, opt.val.getAs(f_opt.child) catch continue); 
+                                    return @unionInit(ToT, field.name, opt.val.getAs(f_opt.child) catch continue);
                                 @field(out, field.name) = try opt.val.getAs(f_opt.child);
                             }
                         }
@@ -1500,25 +1492,27 @@ pub fn Custom(comptime config: Config) type {
                                     if (!to_config.allow_unset) //
                                         return error.ValueNotSet;
                                     const def_val = field.default_value_ptr orelse {
-                                        log.err("The Field '{s}' has no default value.", .{ field.name });
+                                        log.err("The Field '{s}' has no default value.", .{field.name});
                                         return error.NoDefaultValue;
                                     };
                                     @field(out, field.name) = @as(*const field.type, @ptrCast(@alignCast(def_val))).*;
                                     break;
                                 }
-                                if (type_info == .@"union") return @unionInit(ToT, field.name, val.getAs(field.type) catch continue); 
+                                if (type_info == .@"union") return @unionInit(ToT, field.name, val.getAs(field.type) catch continue);
                                 @field(out, field.name) = val.getAs(field.type) catch |err| setVal: {
                                     if (!to_config.allow_incompatible) //
                                         return error.IncompatibleType;
                                     break :setVal switch (field_info) {
                                         .bool => false,
-                                        .int, .float, => @as(field.type, 0),
+                                        .int,
+                                        .float,
+                                        => @as(field.type, 0),
                                         .pointer => "",
                                         else => return err,
                                     };
                                 };
                             }
-                        } 
+                        }
                     },
                     // Multi
                     .array => |ary| {
@@ -1558,7 +1552,7 @@ pub fn Custom(comptime config: Config) type {
                                             if (!to_config.allow_unset) //
                                                 return error.ValueNotSet;
                                             const def_val = field.default_value_ptr orelse {
-                                                log.err("The Field '{s}' has no default value.", .{ field.name });
+                                                log.err("The Field '{s}' has no default value.", .{field.name});
                                                 return error.NoDefaultValue;
                                             };
                                             @field(out, field.name) = @as(*const field.type, @ptrCast(@alignCast(def_val))).*;
@@ -1571,17 +1565,19 @@ pub fn Custom(comptime config: Config) type {
                                         for (f_ary[0..], 0..) |*elm, idx| elm.* = @field(val.generic, val_tag).state(false)._set_args[idx] orelse elmVal: {
                                             break :elmVal switch (ary_info) {
                                                 .bool => false,
-                                                .int, .float, => @as(ary.child, 0),
-                                                .pointer => "",    
+                                                .int,
+                                                .float,
+                                                => @as(ary.child, 0),
+                                                .pointer => "",
                                                 else => if (!to_config.allow_incompatible) return error.IncompatibleType,
                                             };
                                         };
                                         if (type_info == .@"union") //
-                                            return @unionInit(ToT, field.name, f_ary); 
+                                            return @unionInit(ToT, field.name, f_ary);
                                         @field(out, field.name) = f_ary;
                                         break;
                                     }
-                                } 
+                                }
                             },
                             else => {
                                 if (!to_config.allow_incompatible) //
@@ -1627,7 +1623,7 @@ pub fn Custom(comptime config: Config) type {
             const fn_name = @typeName(@TypeOf(call_fn));
             comptime {
                 if (fn_info != .@"fn") //
-                    @compileError(fmt.comptimePrint("Expected a Function but received '{s}'.", .{ fn_name }));
+                    @compileError(fmt.comptimePrint("Expected a Function but received '{s}'.", .{fn_name}));
                 if (fn_info.@"fn".return_type.? != ReturnT) checkErrorUnion: {
                     const return_info = @typeInfo(fn_info.@"fn".return_type.?);
                     if (return_info == .error_union and return_info.error_union.payload == ReturnT) //
@@ -1637,7 +1633,7 @@ pub fn Custom(comptime config: Config) type {
             }
             const cmd_vals = self.vals orelse {
                 log.err("The provided function requires {d} parameters but only {d} was/were provided.", .{
-                    fn_info.@"fn".params.len,
+                    fn_info.@"fn".param_types.len,
                     if (self.vals == null) 0 //
                     else self.vals.?.len,
                 });
@@ -1645,24 +1641,24 @@ pub fn Custom(comptime config: Config) type {
             };
             const params = valsToParams: {
                 const param_types = comptime paramTypes: {
-                    var types: [fn_info.@"fn".params.len]type = undefined;
-                    for (types[0..], fn_info.@"fn".params) |*T, param| //
-                        T.* = param.type.?;
+                    var types: [fn_info.@"fn".param_types.len]type = undefined;
+                    for (types[0..], fn_info.@"fn".param_types) |*T, maybe_param| //
+                        T.* = maybe_param.?;
                     break :paramTypes types;
                 };
-                var params_tuple: meta.Tuple(param_types[0..]) = undefined;
+                var params_tuple: @Tuple(param_types[0..]) = undefined;
                 var val_idx: usize = 0;
                 inline for (param_types, &params_tuple, 0..) |ParamT, *param, idx| {
                     param.* = setParam: {
                         if (idx == 0) if (ctx.fn_self) |fn_self| {
                             break :setParam switch (@typeInfo(ParamT)) {
-                                .pointer => @alignCast(@ptrCast(fn_self)),
-                                else => @as(*ParamT, @alignCast(@ptrCast(fn_self))).*,
+                                .pointer => @ptrCast(@alignCast(fn_self)),
+                                else => @as(*ParamT, @ptrCast(@alignCast(fn_self))).*,
                             };
                         };
                         if (ParamT == Io) {
                             const io = ctx.io orelse {
-                                log.err("The Function `{s}` requires an `Io` Parameter, but one was not provided", .{ fn_name });
+                                log.err("The Function `{s}` requires an `Io` Parameter, but one was not provided", .{fn_name});
                                 return error.FunctionRequiresIo;
                             };
                             val_idx -|= 1;
@@ -1670,7 +1666,7 @@ pub fn Custom(comptime config: Config) type {
                         }
                         if (ParamT == mem.Allocator) {
                             const alloc = ctx.alloc orelse {
-                                log.err("The Function `{s}` requires an `Allocator` Parameter, but one was not provided", .{ fn_name });
+                                log.err("The Function `{s}` requires an `Allocator` Parameter, but one was not provided", .{fn_name});
                                 return error.FunctionRequiresAllocator;
                             };
                             val_idx -|= 1;
@@ -1772,11 +1768,11 @@ pub fn Custom(comptime config: Config) type {
                             @compileError("The Option '" ++ opt.name ++ "' is set more than once.");
                         distinct_name[idx + idx_offset] = opt.name;
                         if (opt.short_name != null and utils.indexOfEql(u8, distinct_short[0..], opt.short_name.?) != null) //
-                            @compileError("The Option Short Name '" ++ .{ opt.short_name.? } ++ "' is set more than once.");
+                            @compileError("The Option Short Name '" ++ .{opt.short_name.?} ++ "' is set more than once.");
                         distinct_short[idx + idx_offset] = opt.short_name orelse ' ';
                         if (opt.long_name) |long_name| {
                             if ( //
-                                (opt.case_sensitive and utils.indexOfEql([]const u8, distinct_long[0..], long_name) != null) or //
+                            (opt.case_sensitive and utils.indexOfEql([]const u8, distinct_long[0..], long_name) != null) or //
                                 (!opt.case_sensitive and utils.indexOfEqlIgnoreCase(distinct_long[0..], long_name) != null) //
                             ) @compileError("The Option Long Name '" ++ long_name ++ "' is set more than once.");
                         }
@@ -1799,7 +1795,7 @@ pub fn Custom(comptime config: Config) type {
                         const groups = self.cmd_groups orelse break :cmdGroups;
                         checkCmds: for (cmds) |cmd| {
                             if (utils.indexOfEql([]const u8, groups, cmd.cmd_group orelse continue :checkCmds) == null) //
-                                @compileError("The Command '" ++ cmd.name ++ "' has non-existent Group '" ++ cmd.cmd_group.? ++ "'.\n" ++ 
+                                @compileError("The Command '" ++ cmd.name ++ "' has non-existent Group '" ++ cmd.cmd_group.? ++ "'.\n" ++
                                     "This validation check can be disabled using `Command.Custom.ValidateConfig.check_arg_groups`.");
                         }
                     }
@@ -1817,10 +1813,9 @@ pub fn Custom(comptime config: Config) type {
                         if (self.opt_groups) |groups| {
                             for (man_groups) |man_group| {
                                 if (utils.indexOfEql([]const u8, groups, man_group) == null)
-                                    @compileError(fmt.comptimePrint("The Mandatory Option Group {s} is not in the given Option Groups.", .{ man_group }));
+                                    @compileError(fmt.comptimePrint("The Mandatory Option Group {s} is not in the given Option Groups.", .{man_group}));
                             }
-                        }
-                        else @compileError("Mandatory Option Groups must be a subset of Option Groups but no Option Groups were given.");
+                        } else @compileError("Mandatory Option Groups must be a subset of Option Groups but no Option Groups were given.");
                     }
                     // - Value Groups.
                     if (self.vals) |vals| valGroups: {
@@ -1842,23 +1837,19 @@ pub fn Custom(comptime config: Config) type {
                             checkAliases: for (cmd_1.alias_names orelse continue :checkCmds1) |alias| {
                                 const case_sense = cmd_1.case_sensitive or cmd_2.case_sensitive;
                                 if ( //
-                                    (case_sense and mem.eql(u8, cmd_2.name, alias)) or //
+                                (case_sense and mem.eql(u8, cmd_2.name, alias)) or //
                                     (!case_sense and ascii.eqlIgnoreCase(cmd_2.name, alias)) //
                                 )
-                                    @compileError(
-                                        "The Command '" ++ cmd_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows the Command '" ++ 
-                                        cmd_2.name ++ "'.\n" ++ 
-                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_cmd_aliases`."
-                                    );
+                                    @compileError("The Command '" ++ cmd_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows the Command '" ++
+                                        cmd_2.name ++ "'.\n" ++
+                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_cmd_aliases`.");
                                 if ( //
-                                    (case_sense and utils.indexOfEql([]const u8, cmd_2.alias_names orelse continue :checkAliases, alias) != null) or //
+                                (case_sense and utils.indexOfEql([]const u8, cmd_2.alias_names orelse continue :checkAliases, alias) != null) or //
                                     (!case_sense and utils.indexOfEqlIgnoreCase(cmd_2.alias_names orelse continue :checkAliases, alias) != null) //
                                 )
-                                    @compileError(
-                                        "The Command '" ++ cmd_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Command '" ++ 
+                                    @compileError("The Command '" ++ cmd_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Command '" ++
                                         cmd_2.name ++ "'.\n" ++
-                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_cmd_aliases`."
-                                    );
+                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_cmd_aliases`.");
                             }
                         }
                     }
@@ -1869,38 +1860,34 @@ pub fn Custom(comptime config: Config) type {
                     checkCmds1: for (opts) |opt_1| {
                         const opt_1_ln = opt_1.long_name orelse {
                             if (opt_1.alias_long_names) |_| //
-                                @compileError(fmt.comptimePrint("The Option {s} has aliases but no long name.", .{ opt_1.name }));
+                                @compileError(fmt.comptimePrint("The Option {s} has aliases but no long name.", .{opt_1.name}));
                             continue :checkCmds1;
                         };
                         checkCmds2: for (opts) |opt_2| {
                             const opt_2_ln = opt_2.long_name orelse {
                                 if (opt_2.alias_long_names) |_| //
-                                    @compileError(fmt.comptimePrint("The Option {s} has aliases but no long name.", .{ opt_2.name }));
+                                    @compileError(fmt.comptimePrint("The Option {s} has aliases but no long name.", .{opt_2.name}));
                                 continue :checkCmds2;
                             };
                             if (mem.eql(u8, opt_1_ln, opt_2_ln)) //
                                 continue :checkCmds2;
                             checkAliases: for (opt_1.alias_long_names orelse continue :checkCmds1) |alias| {
-                                const case_sense = opt_1.case_sensitive or opt_2.case_sensitive; 
+                                const case_sense = opt_1.case_sensitive or opt_2.case_sensitive;
                                 if ( //
-                                    (case_sense and mem.eql(u8, opt_2_ln, alias)) or //
+                                (case_sense and mem.eql(u8, opt_2_ln, alias)) or //
                                     (!case_sense and ascii.eqlIgnoreCase(opt_2_ln, alias)) //
                                 ) {
-                                    @compileError(
-                                        "The Option '" ++ opt_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows the Option '" ++ 
-                                        opt_2_ln ++ "'.\n" ++ 
-                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_opt_aliases`."
-                                    );
+                                    @compileError("The Option '" ++ opt_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows the Option '" ++
+                                        opt_2_ln ++ "'.\n" ++
+                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_opt_aliases`.");
                                 }
                                 if ( //
-                                    (case_sense and utils.indexOfEql([]const u8, opt_2.alias_long_names orelse continue :checkAliases, alias) != null) or //
+                                (case_sense and utils.indexOfEql([]const u8, opt_2.alias_long_names orelse continue :checkAliases, alias) != null) or //
                                     (!case_sense and utils.indexOfEqlIgnoreCase(opt_2.alias_long_names orelse continue :checkAliases, alias) != null) //
                                 ) {
-                                    @compileError(
-                                        "The Option '" ++ opt_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Option '" ++ 
-                                        opt_2.name ++ "'.\n" ++ 
-                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_opt_aliases`."
-                                    );
+                                    @compileError("The Option '" ++ opt_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Option '" ++
+                                        opt_2.name ++ "'.\n" ++
+                                        "This validation check can be disabled using `Command.Custom.ValidateConfig.check_opt_aliases`.");
                                 }
                             }
                         }
@@ -1910,7 +1897,7 @@ pub fn Custom(comptime config: Config) type {
         }
 
         /// Config for auto-generating Usage/Help Commands & Options during Initialization.
-        pub const UsageHelpConfig = struct{
+        pub const UsageHelpConfig = struct {
             /// Add Usage/Help message Commands to this Command.
             add_help_cmds: bool = true,
             /// Add Usage/Help message Options to this Command.
@@ -1987,8 +1974,7 @@ pub fn Custom(comptime config: Config) type {
                 self.validate(val_conf);
             }
             // Copy this Command
-            var init_cmd,
-            const alloc = setup: {
+            var init_cmd, const alloc = setup: {
                 var cmd = try init_alloc.create(@This());
                 cmd.* = self.*;
                 if (is_root_cmd) {
@@ -1997,7 +1983,7 @@ pub fn Custom(comptime config: Config) type {
                     cmd._alloc = cmd._arena.?.allocator();
                 } //
                 else //
-                    cmd._alloc = init_alloc;
+                cmd._alloc = init_alloc;
                 break :setup .{ cmd, cmd._alloc.? };
             };
             init_cmd.parent_cmd = parent_cmd;
@@ -2006,22 +1992,22 @@ pub fn Custom(comptime config: Config) type {
                 cmd_state.* = .{};
                 break :cmdState cmd_state;
             };
-            const usage_description = fmt.comptimePrint(help_config.usage_desc_fmt, .{ self.name });
-            const help_description = fmt.comptimePrint(help_config.help_desc_fmt, .{ self.name });
+            const usage_description = fmt.comptimePrint(help_config.usage_desc_fmt, .{self.name});
+            const help_description = fmt.comptimePrint(help_config.help_desc_fmt, .{self.name});
 
             if (help_config.add_help_cmds and (utils.indexOfEql([]const u8, &.{ "help", "usage" }, self.name) == null)) {
                 const add_cmd_help_group = switch (help_config.add_cmd_help_group) {
                     .add_if_others => ifOthers: {
                         if (init_cmd.cmd_groups) |cmd_groups| {
-                            init_cmd.cmd_groups = try mem.concat(alloc, []const u8, &.{ cmd_groups, &.{ help_config.help_group_name } });
+                            init_cmd.cmd_groups = try mem.concat(alloc, []const u8, &.{ cmd_groups, &.{help_config.help_group_name} });
                             break :ifOthers true;
                         }
                         break :ifOthers false;
                     },
                     .add => add: {
                         init_cmd.cmd_groups = //
-                            if (init_cmd.cmd_groups) |cmd_groups| try mem.concat(alloc, []const u8, &.{ cmd_groups, &.{ help_config.help_group_name } }) //
-                            else try alloc.dupe([]const u8, &.{ help_config.help_group_name });
+                            if (init_cmd.cmd_groups) |cmd_groups| try mem.concat(alloc, []const u8, &.{ cmd_groups, &.{help_config.help_group_name} }) //
+                            else try alloc.dupe([]const u8, &.{help_config.help_group_name});
                         break :add true;
                     },
                     .do_not_add => false,
@@ -2082,7 +2068,7 @@ pub fn Custom(comptime config: Config) type {
                 const add_opt_help_group = switch (help_config.add_opt_help_group) {
                     .add_if_others => ifOthers: {
                         if (init_cmd.opt_groups) |opt_groups| {
-                            init_cmd.opt_groups = try mem.concat(alloc, []const u8, &.{ opt_groups, &.{ help_config.help_group_name } });
+                            init_cmd.opt_groups = try mem.concat(alloc, []const u8, &.{ opt_groups, &.{help_config.help_group_name} });
                             break :ifOthers true;
                         }
                         break :ifOthers false;
@@ -2090,9 +2076,9 @@ pub fn Custom(comptime config: Config) type {
                     .add => add: {
                         init_cmd.opt_groups = //
                             if (init_cmd.opt_groups) |opt_groups| //
-                                try mem.concat(alloc, []const u8, &.{ opt_groups, &.{ help_config.help_group_name } }) //
+                                try mem.concat(alloc, []const u8, &.{ opt_groups, &.{help_config.help_group_name} }) //
                             else //
-                                try alloc.dupe([]const u8, &.{ help_config.help_group_name });
+                                try alloc.dupe([]const u8, &.{help_config.help_group_name});
                         break :add true;
                     },
                     .do_not_add => false,
@@ -2134,8 +2120,8 @@ pub fn Custom(comptime config: Config) type {
                 init_cmd.vals = init_vals;
             }
             return //
-                if (is_root_cmd) init_cmd //
-                else init_cmd.*;
+            if (is_root_cmd) init_cmd //
+            else init_cmd.*;
         }
 
         /// De-initialize the Root Command with its Arena Allocator.
@@ -2150,9 +2136,8 @@ pub fn Custom(comptime config: Config) type {
         /// Ensure that the provided Command Type `CommandT` is Comptime Generated.
         /// This provides a more useful error than the Zig compiler in v0.16.
         fn ensureComptime(CommandT: type) void {
-            comptime if(CommandT != *const @This()) //
+            comptime if (CommandT != *const @This()) //
                 @compileError("The provided Command Type must be comptime known, but the provided Type is not. Declare it at Container scope or qualify its initializer with `comptime` (ex: `const setup_cmd: CommandT = comptime .{{ ... }};`).");
         }
     };
 }
-

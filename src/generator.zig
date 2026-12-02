@@ -13,7 +13,7 @@ const generate = cova.generate;
 const utils = cova.utils;
 
 /// This is a reference module for the program being built. Typically this is the main `.zig` file
-/// in a project that has both the `main()` function and `setup_cmd` Command. 
+/// in a project that has both the `main()` function and `setup_cmd` Command.
 const program = @import("program");
 /// This is a reference to the Build Options passed in from `build.zig`.
 const md_config = @import("md_config_opts");
@@ -38,18 +38,15 @@ fn optsToConf(comptime ConfigT: type, comptime conf_opts: anytype) ?ConfigT {
     if (!conf_opts.provided) //
         return null;
     var conf = ConfigT{};
-    for (@typeInfo(ConfigT).@"struct".fields) |field| {
-        if (mem.eql(u8, field.name, "provided")) //
+    const conf_info = @typeInfo(ConfigT).@"struct";
+    for (conf_info.field_names) |field_name| {
+        if (mem.eql(u8, field_name, "provided")) //
             continue;
-        @field(conf, field.name) = @field(conf_opts, field.name);
-        if (
-            (
-                @typeInfo(@TypeOf(@field(conf, field.name))) == .optional and
-                @field(conf, field.name) != null
-            ) or
-            utils.indexOfEql([]const u8, meta_info, field.name) == null
-        ) continue;
-        @field(conf, field.name) = @field(md_config, field.name);
+        @field(conf, field_name) = @field(conf_opts, field_name);
+        if ((@typeInfo(@TypeOf(@field(conf, field_name))) == .optional and
+            @field(conf, field_name) != null) or
+            utils.indexOfEql([]const u8, meta_info, field_name) == null) continue;
+        @field(conf, field_name) = @field(md_config, field_name);
     }
     return conf;
 }
@@ -58,15 +55,15 @@ pub fn main(init: proc.Init) !void {
     const doc_kinds: []const generate.MetaDocConfig.MetaDocKind = comptime docKinds: {
         var kinds: [md_config.kinds.len]generate.MetaDocConfig.MetaDocKind = undefined;
         for (md_config.kinds, kinds[0..]) |md_kind, *kind| //
-            kind.* = @enumFromInt(md_kind);
+            kind.* = @fromBackingInt(@intCast(md_kind));
         if (kinds[0] != .all) {
             const kinds_out = kinds;
             break :docKinds kinds_out[0..];
         }
-        const mdk_info = @typeInfo(generate.MetaDocConfig.MetaDocKind);
-        var kinds_list: [mdk_info.@"enum".fields[1..].len]generate.MetaDocConfig.MetaDocKind = undefined;
-        for (mdk_info.@"enum".fields[1..], kinds_list[0..]) |field, *kind| //
-            kind.* = @enumFromInt(field.value);
+        const mdk_info = @typeInfo(generate.MetaDocConfig.MetaDocKind).@"enum";
+        var kinds_list: [mdk_info.field_names[1..].len]generate.MetaDocConfig.MetaDocKind = undefined;
+        for (mdk_info.field_values[1..], kinds_list[0..]) |field_value, *kind| //
+            kind.* = @fromBackingInt(@intCast(field_value));
         const kinds_out = kinds_list;
         break :docKinds kinds_out[0..];
     };

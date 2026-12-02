@@ -24,9 +24,8 @@ pub const Value = @import("Value.zig");
 pub const generate = @import("generate.zig");
 pub const utils = @import("utils.zig");
 
-
 /// Config for custom argument tokenization using `tokenizeArgs()`.
-pub const TokenizeConfig = struct{
+pub const TokenizeConfig = struct {
     /// Delimiter Characters
     delimiters: []const u8 = " ",
     /// Grouping Open Characters
@@ -60,22 +59,19 @@ pub fn tokenizeArgs(arg_str: []const u8, alloc: mem.Allocator, token_config: Tok
             }
             try args_list.append(alloc, arg_str[start..end]);
             start = end + 1;
-        }
-        else if (quote_char == null and mem.indexOfScalar(u8, token_config.groupers_open, char) != null) {
+        } else if (quote_char == null and mem.indexOfScalar(u8, token_config.groupers_open, char) != null) {
             if (mem.indexOfScalar(u8, token_config.groupers_open, char)) |close_idx| {
                 quote_char = token_config.groupers_close[close_idx];
                 start = idx + 1;
             }
-        }
-        else if (quote_char) |q_char| {
+        } else if (quote_char) |q_char| {
             if (char == q_char) {
                 end = idx;
                 try args_list.append(alloc, arg_str[start..end]);
                 start = end + 1;
                 quote_char = null;
             }
-        }
-        else if (idx == arg_str.len - 1) {
+        } else if (idx == arg_str.len - 1) {
             end = arg_str.len;
             try args_list.append(alloc, arg_str[start..end]);
         }
@@ -121,8 +117,8 @@ pub const ArgIteratorGeneric = union(enum) {
                     break :zigNext next_arg;
                 } //
                 else //
-                    break :zigNext null;
-            }
+                break :zigNext null;
+            },
         };
     }
 
@@ -145,7 +141,7 @@ pub const ArgIteratorGeneric = union(enum) {
                         in_iter.start = iter_start;
                         in_iter.end = iter_end;
                         return peek_arg;
-                    } ,
+                    },
                     .wasi => {
                         const peek_arg = self.next();
                         in_iter.index -= 1;
@@ -155,7 +151,7 @@ pub const ArgIteratorGeneric = union(enum) {
                         if (in_iter.remaining.len == 0) //
                             return null;
                         const arg: ?[:0]const u8 = mem.sliceTo(in_iter.remaining[0], 0);
-                        log.debug("Peek Arg: {?s}", .{ arg });
+                        log.debug("Peek Arg: {?s}", .{arg});
                         return arg;
                     },
                 }
@@ -194,7 +190,7 @@ pub const ArgIteratorGeneric = union(enum) {
             },
         };
     }
-    
+
     /// Create a copy of this Generic Interface from the provided ArgIterator (`arg_iter`).
     pub fn from(arg_iter: anytype) @This() {
         const IterT = @TypeOf(arg_iter);
@@ -274,7 +270,7 @@ pub fn parseArgs(
 }
 
 /// Parse Context used to maintain state for recursive parsing of Commands.
-const ParseCtx = struct{
+const ParseCtx = struct {
     usage_help_flag: bool = false,
     arg_idx: u8 = 0,
     opt_term: bool = false,
@@ -298,14 +294,14 @@ fn parseArgsCtx(
     const init_arg = //
         if (parse_config.skip_first_arg and args.index() == 0) args.next() //
         else args.peek();
-    log.debug("Parsing Command '{s}'...", .{ cmd.name });
-    log.debug("Initial Arg: {s}", .{ init_arg orelse "END OF ARGS!" });
-    defer log.debug("Finished Parsing '{s}'.", .{ cmd.name });
+    log.debug("Parsing Command '{s}'...", .{cmd.name});
+    log.debug("Initial Arg: {s}", .{init_arg orelse "END OF ARGS!"});
+    defer log.debug("Finished Parsing '{s}'.", .{cmd.name});
     // Parse all Arguments within the Current Command
     parseArg: while (args.next()) |arg| {
         // Current Argument State
-        log.debug("Current Arg: {s}", .{ arg });
-        log.debug("Next Arg: {?s}", .{ args.peek() });
+        log.debug("Current Arg: {s}", .{arg});
+        log.debug("Next Arg: {?s}", .{args.peek()});
         if (init_arg == null) //
             break :parseArg;
         var unmatched = false;
@@ -316,23 +312,23 @@ fn parseArgsCtx(
                 const should_parse = shouldParse: {
                     if (sub_cmd.case_sensitive) {
                         if ( //
-                            mem.eql(u8, sub_cmd.name, arg) or //
+                        mem.eql(u8, sub_cmd.name, arg) or //
                             ( //
                                 CommandT.allow_abbreviated_cmds and //
-                                arg.len >= @min(sub_cmd.name.len, CommandT.abbreviated_min_len) and //
-                                mem.indexOf(u8, sub_cmd.name, arg) != null and //
-                                sub_cmd.name[0] == arg[0] //
+                                    arg.len >= @min(sub_cmd.name.len, CommandT.abbreviated_min_len) and //
+                                    mem.indexOf(u8, sub_cmd.name, arg) != null and //
+                                    sub_cmd.name[0] == arg[0] //
                             ) //
                         ) break :shouldParse true //
                         else {
                             for (sub_cmd.alias_names orelse continue :checkCmds) |alias| {
                                 if ( //
-                                    mem.eql(u8, alias, arg) or //
+                                mem.eql(u8, alias, arg) or //
                                     ( //
                                         CommandT.allow_abbreviated_cmds and //
-                                        arg.len >= @min(alias.len, CommandT.abbreviated_min_len) and //
-                                        mem.indexOf(u8, alias, arg) != null and //
-                                        alias[0] == arg[0] //
+                                            arg.len >= @min(alias.len, CommandT.abbreviated_min_len) and //
+                                            mem.indexOf(u8, alias, arg) != null and //
+                                            alias[0] == arg[0] //
                                     ) //
                                 ) break :shouldParse true;
                             }
@@ -357,7 +353,7 @@ fn parseArgsCtx(
                 }
             }
             unmatched = true;
-            log.debug("No Commands Matched for Command '{s}'.", .{ cmd.name });
+            log.debug("No Commands Matched for Command '{s}'.", .{cmd.name});
         }
         // ...Then for any Options...
         var inherit_cmd: ?*const CommandT = cmd;
@@ -372,7 +368,7 @@ fn parseArgsCtx(
                     log.debug("Attempting to Parse Inherited Options for '{s}' (Level: {d})...", .{ i_cmd.name, inherit_lvl });
                 } //
                 else //
-                    log.debug("No higher parent Command to inherit from for '{s}'.", .{ opts_cmd.name });
+                log.debug("No higher parent Command to inherit from for '{s}'.", .{opts_cmd.name});
             } //
             else inherit_cmd = null;
         }) {
@@ -398,21 +394,21 @@ fn parseArgsCtx(
             if (OptionT.short_prefix) |short_pf| checkShortOpt: {
                 if (arg.len < 1 or !(arg[0] == short_pf and arg[1] != short_pf)) //
                     break :checkShortOpt;
-                cur_pf = &.{ short_pf };
+                cur_pf = &.{short_pf};
                 log.debug("Parsing Short Option...", .{});
                 const short_opts = arg[1..];
                 shortOpts: for (short_opts, 0..) |short_opt, short_idx| {
-                    cur_opt = &.{ short_opt };
+                    cur_opt = &.{short_opt};
                     for (parse_opts) |*opt| {
                         if (cmd.allow_inheritable_opts and inherit_lvl > 0) if (inherit_cmd) |_| {
                             if (!opt.inheritable) //
                                 continue;
-                            log.debug("Checking Inheritable Option: {u}", .{ opt.short_name.? });
+                            log.debug("Checking Inheritable Option: {u}", .{opt.short_name.?});
                         };
                         const short_name = opt.short_name orelse continue;
                         if (short_opt != short_name) //
                             continue;
-                        log.debug("Parsing Option: {s}", .{ opt.name });
+                        log.debug("Parsing Option: {s}", .{opt.name});
                         // Handle Argument provided to this Option with the Option/Value Separator (like '=') instead of ' '.
                         if (mem.indexOfScalar(u8, CommandT.OptionT.opt_val_seps, short_opts[short_idx + 1]) != null) {
                             if (mem.eql(u8, opt.val.childType(), "bool") and !opt.val.hasCustomParseFn()) {
@@ -442,7 +438,7 @@ fn parseArgsCtx(
                             };
                             try opt.setArgIdx(parse_ctx.arg_idx);
                             parse_ctx.arg_idx += 1;
-                            log.debug("Parsed Option '{c}'.", .{ opt.short_name.? });
+                            log.debug("Parsed Option '{c}'.", .{opt.short_name.?});
                             continue :parseArg;
                         }
                         // Handle final Option in a chain of Short Options
@@ -465,7 +461,7 @@ fn parseArgsCtx(
                             }
                             try opt.setArgIdx(parse_ctx.arg_idx);
                             parse_ctx.arg_idx += 1;
-                            log.debug("Parsed Option '{c}'.", .{ opt.short_name.? });
+                            log.debug("Parsed Option '{c}'.", .{opt.short_name.?});
                             continue :parseArg;
                         }
                         // Handle a boolean Option before the final Short Option in a chain.
@@ -473,13 +469,13 @@ fn parseArgsCtx(
                             try opt.val.set("true");
                             try opt.setArgIdx(parse_ctx.arg_idx);
                             parse_ctx.arg_idx += 1;
-                            log.debug("Parsed Option '{c}'.", .{ opt.short_name.? });
+                            log.debug("Parsed Option '{c}'.", .{opt.short_name.?});
                             continue :shortOpts;
                         }
                         // Handle a non-boolean Option that allows an Empty Value.
                         else if (opt.allow_empty) {
                             opt.val.setEmpty() catch //
-                                log.warn("The Option '{s}' has already been set.", .{ opt.name });
+                                log.warn("The Option '{s}' has already been set.", .{opt.name});
                             continue :shortOpts;
                         }
                         // Handle a non-boolean Option which is given a Value without a space ' ' to separate them.
@@ -487,7 +483,7 @@ fn parseArgsCtx(
                             try opt.val.set(short_opts[(short_idx + 1)..]);
                             try opt.setArgIdx(parse_ctx.arg_idx);
                             parse_ctx.arg_idx += 1;
-                            log.debug("Parsed Option '{?c}'.", .{ opt.short_name });
+                            log.debug("Parsed Option '{?c}'.", .{opt.short_name});
                             //continue :parseArg;
                             var short_names_buf: [CommandT.max_args]u8 = undefined;
                             const short_names = short_names_buf[0..];
@@ -500,7 +496,7 @@ fn parseArgsCtx(
                                 try opt.val.set(short_opts[(short_idx + 1)..]);
                                 try opt.setArgIdx(parse_ctx.arg_idx);
                                 parse_ctx.arg_idx += 1;
-                                log.debug("Parsed Option '{?c}'.", .{ opt.short_name });
+                                log.debug("Parsed Option '{?c}'.", .{opt.short_name});
                                 continue :parseArg;
                             }
                         }
@@ -523,7 +519,7 @@ fn parseArgsCtx(
                     if (cmd.allow_inheritable_opts and inherit_lvl > 0) if (inherit_cmd) |_| {
                         if (!opt.inheritable) //
                             continue;
-                        log.debug("Checking Inheritable Option: {s}", .{ opt.long_name.? });
+                        log.debug("Checking Inheritable Option: {s}", .{opt.long_name.?});
                     };
                     const opt_long_name = opt.long_name orelse continue :longOpts;
                     var long_names: [17][]const u8 = undefined;
@@ -538,22 +534,22 @@ fn parseArgsCtx(
                         if (matchOpt: {
                             break :matchOpt if (opt.case_sensitive) //
                                 mem.eql(u8, long_opt, long_name) or //
-                                ( //
-                                    OptionT.allow_abbreviated_long_opts and //
-                                    mem.indexOf(u8, long_name, long_opt) != null and long_name[0] == long_opt[0] //
-                                ) //
+                                    ( //
+                                        OptionT.allow_abbreviated_long_opts and //
+                                            mem.indexOf(u8, long_name, long_opt) != null and long_name[0] == long_opt[0] //
+                                    ) //
                             else //
                                 ascii.eqlIgnoreCase(long_opt, long_name) or //
-                                ( //
-                                    OptionT.allow_abbreviated_long_opts and  //
-                                    ascii.indexOfIgnoreCase(long_name, long_opt) != null and  //
-                                    ascii.eqlIgnoreCase(long_name[0..1], long_opt[0..1]) //
-                                );
+                                    ( //
+                                        OptionT.allow_abbreviated_long_opts and //
+                                            ascii.findIgnoreCase(long_name, long_opt) != null and //
+                                            ascii.eqlIgnoreCase(long_name[0..1], long_opt[0..1]) //
+                                    );
                         }) {
                             log.debug("Matched '{s}'({d}) to '{s}'({d})", .{ long_opt, long_opt.len, long_name, long_name.len });
                             if (sep_arg) |s_arg| {
                                 if (mem.eql(u8, opt.val.childType(), "bool") and !opt.val.hasCustomParseFn()) {
-                                    log.err("The Option '{s}{s}: {s}' is a Boolean/Toggle and cannot take an argument.", .{ 
+                                    log.err("The Option '{s}{s}: {s}' is a Boolean/Toggle and cannot take an argument.", .{
                                         long_pf,
                                         long_name,
                                         opt.name,
@@ -567,7 +563,7 @@ fn parseArgsCtx(
                                 opt.val.set(s_arg) catch {
                                     if (cmd.allow_inheritable_opts) //
                                         continue :inheritOpts;
-                                    log.err("Could not parse Option '{s}{s}: {s}'.", .{ 
+                                    log.err("Could not parse Option '{s}{s}: {s}'.", .{
                                         long_pf,
                                         long_name,
                                         opt.name,
@@ -578,13 +574,13 @@ fn parseArgsCtx(
                                 };
                                 try opt.setArgIdx(parse_ctx.arg_idx);
                                 parse_ctx.arg_idx += 1;
-                                log.debug("Parsed Option '{?s}'.", .{ opt.long_name });
+                                log.debug("Parsed Option '{?s}'.", .{opt.long_name});
                                 continue :parseArg;
                             }
                             // Handle Boolean/Toggle Option.
                             if (mem.eql(u8, opt.val.childType(), "bool")) //
                                 try opt.val.set("true") //
-                            // Handle Option with normal Argument.
+                                // Handle Option with normal Argument.
                             else {
                                 parseOpt(args, OptionT, opt) catch {
                                     if (cmd.allow_inheritable_opts) //
@@ -601,14 +597,14 @@ fn parseArgsCtx(
                             }
                             try opt.setArgIdx(parse_ctx.arg_idx);
                             parse_ctx.arg_idx += 1;
-                            log.debug("Parsed Option '{?s}'.", .{ opt.long_name });
+                            log.debug("Parsed Option '{?s}'.", .{opt.long_name});
                             continue :parseArg;
                         }
                     }
                 }
             }
             unmatched = true;
-            log.debug("No Options Matched for Command '{s}'.", .{ opts_cmd.name });
+            log.debug("No Options Matched for Command '{s}'.", .{opts_cmd.name});
         } //
         else if (cur_opt) |err_opt| {
             log.err("Could not parse Option '{s}{s}'.", .{ cur_pf, err_opt });
@@ -620,7 +616,7 @@ fn parseArgsCtx(
         if (cmd.vals) |vals| {
             log.debug("Attempting to Parse Values...", .{});
             if (val_idx >= vals.len) {
-                log.err("Too many Values provided for Command '{s}'.", .{ cmd.name });
+                log.err("Too many Values provided for Command '{s}'.", .{cmd.name});
                 try errReaction(&parse_config, cmd, writer);
                 return error.TooManyValues;
             }
@@ -660,18 +656,18 @@ fn parseArgsCtx(
     }
     // Check if a Sub Command has been set if it is Mandated for the current Command.
     if ( //
-        cmd.sub_cmds_mandatory and cmd.subCmd() == null and //
+    cmd.sub_cmds_mandatory and cmd.subCmd() == null and //
         !( //
             cmd.sub_cmds != null and cmd.sub_cmds.?.len == 2 and //
-            ( //
-                mem.eql(u8, cmd.sub_cmds.?[0].name, "usage") or //
-                mem.eql(u8, cmd.sub_cmds.?[0].name, "help") //
-            ) //
+                ( //
+                    mem.eql(u8, cmd.sub_cmds.?[0].name, "usage") or //
+                        mem.eql(u8, cmd.sub_cmds.?[0].name, "help") //
+                ) //
         ) and //
         !(cmd.checkFlag("help") or cmd.checkFlag("usage")) //and
         // !(mem.eql(u8, cmd.name, "help") or mem.eql(u8, cmd.name, "usage"))
     ) {
-        log.err("Command '{s}' requires a Sub Command.", .{ cmd.name });
+        log.err("Command '{s}' requires a Sub Command.", .{cmd.name});
         try errReaction(&parse_config, cmd, writer);
         return error.ExpectedSubCommand;
     }
@@ -688,10 +684,10 @@ fn parseArgsCtx(
                 break :groupMan utils.indexOfEql([]const u8, man_groups, group) != null;
             };
             if ( //
-                (opt.mandatory or group_man) and //
+            (opt.mandatory or group_man) and //
                 !(opt.val.isSet() or opt.val.hasDefault()) //
             ) {
-                log.err("Option '{s}' is mandatory.", .{ opt.name });
+                log.err("Option '{s}' is mandatory.", .{opt.name});
                 try errReaction(&parse_config, cmd, writer);
                 return error.ExpectedOption;
             }
@@ -707,7 +703,7 @@ fn parseArgsCtx(
     if (!parse_ctx.usage_help_flag) //
         parse_ctx.usage_help_flag = (cmd.checkFlag("help") or cmd.checkFlag("usage"));
     if ( //
-        !parse_ctx.usage_help_flag and //
+    !parse_ctx.usage_help_flag and //
         cmd.vals_mandatory and //
         cmd.vals != null and //
         val_idx < cmd.vals.?.len and //
@@ -734,7 +730,7 @@ fn parseOpt(args: *ArgIteratorGeneric, comptime OptionType: type, opt: *const Op
             if (!(mem.eql(u8, opt.val.childType(), "bool"))) {
                 if (opt.allow_empty) {
                     opt.val.setEmpty() catch //
-                        log.err("The Option '{s}' has already been set.", .{ opt.name });
+                        log.err("The Option '{s}' has already been set.", .{opt.name});
                     return;
                 } //
                 else if (!opt.val.hasCustomParseFn()) //
@@ -745,13 +741,13 @@ fn parseOpt(args: *ArgIteratorGeneric, comptime OptionType: type, opt: *const Op
         }
         break :setArg args.next().?;
     };
-    log.debug("Current Arg: {s}", .{ set_arg });
+    log.debug("Current Arg: {s}", .{set_arg});
     try opt.val.set(set_arg);
 }
 
 /// React to Parsing Errors with the given Reaction (`reaction`) based on the provided Argument (`arg`) to the provided Writer (`writer`).
 fn errReaction(config: *const ParseConfig, arg: anytype, writer: *Io.Writer) !void {
-    return switch(config.err_reaction) {
+    return switch (config.err_reaction) {
         .usage => {
             try arg.usage(writer);
             if (config.auto_flush) //
@@ -767,7 +763,6 @@ fn errReaction(config: *const ParseConfig, arg: anytype, writer: *Io.Writer) !vo
         .none => {},
     };
 }
-
 
 // TESTING
 const TestCommand = Command.Custom(.{
@@ -827,7 +822,12 @@ const test_setup_cmd: TestCommand = .{
             .val = TestValue.ofType(i16, .{
                 .name = "int_opt_val",
                 .description = "A test integer opt value.",
-                .valid_fn = struct{ fn valFn(int: i16, alloc: mem.Allocator) bool { _ = alloc; return int <= 666; } }.valFn,
+                .valid_fn = struct {
+                    fn valFn(int: i16, alloc: mem.Allocator) bool {
+                        _ = alloc;
+                        return int <= 666;
+                    }
+                }.valFn,
                 .set_behavior = .multi,
                 .max_entries = 6,
             }),
@@ -840,7 +840,12 @@ const test_setup_cmd: TestCommand = .{
             .val = TestValue.ofType(f16, .{
                 .name = "float_opt_val",
                 .description = "An float opt value.",
-                .valid_fn = struct{ fn valFn(float: f16, alloc: mem.Allocator) bool { _ = alloc; return float < 30000; } }.valFn,
+                .valid_fn = struct {
+                    fn valFn(float: f16, alloc: mem.Allocator) bool {
+                        _ = alloc;
+                        return float < 30000;
+                    }
+                }.valFn,
                 .set_behavior = .multi,
                 .max_entries = 6,
             }),
@@ -855,7 +860,6 @@ const test_setup_cmd: TestCommand = .{
                 .description = "A test toggle/boolean option value.",
             }),
         },
-        
     },
     .vals = &.{
         TestValue.ofType([]const u8, .{
@@ -949,8 +953,16 @@ test "argument parsing" {
         &.{ "test-cmd", "--string", "string opt 1", "--str", "string opt 2", "--string=string_opt_3", "-s", "string opt 4", "-s=string_opt_5", "-s_string_opt_6", "string value text" },
         &.{ "test-cmd", "--int", "11", "--in", "22", "--int=33", "-i", "444", "-i=555", "-i666", "string value text" },
         &.{ "test-cmd", "--float", "1111.12", "--flo", "2222.123", "--float=3333.1234", "-f", "4444.12345", "-f=5555.123456", "-f6666.1234567", "string value text" },
-        &.{ "test-cmd", "--toggle", "-t", "string value text", },
-        &.{ "test-cmd", "string value text", },
+        &.{
+            "test-cmd",
+            "--toggle",
+            "-t",
+            "string value text",
+        },
+        &.{
+            "test-cmd",
+            "string value text",
+        },
     };
     for (test_args) |tokens_list| {
         const test_cmd = try test_setup_cmd.init(alloc, .{});
@@ -970,14 +982,14 @@ test "argument analysis" {
     const writer = &test_w.writer;
     const test_cmd = try test_setup_cmd.init(alloc, .{});
     defer test_cmd.deinit();
-    const test_args: []const [:0]const u8 = &.{ "test-cmd", "--string", "opt string 1", "-s", "opt string 2", "--int=1,22,333,444,555,666", "--flo=5.1", "-f10.1,20.2,30.3", "-t", "val string", "sub-test-cmd", "--sub-s=sub_opt_str", "--sub-int", "21523", "help" }; 
+    const test_args: []const [:0]const u8 = &.{ "test-cmd", "--string", "opt string 1", "-s", "opt string 2", "--int=1,22,333,444,555,666", "--flo=5.1", "-f10.1,20.2,30.3", "-t", "val string", "sub-test-cmd", "--sub-s=sub_opt_str", "--sub-int", "21523", "help" };
     const raw_iter = RawArgIterator{ .args = test_args };
     var test_iter = ArgIteratorGeneric.from(raw_iter);
     parseArgs(&test_iter, TestCommand, test_cmd, writer, .{}) catch |err| {
         switch (err) {
             error.UsageHelpCalled => {},
             else => {
-                try writer.print("Parsing Error during Testing: {t}\n", .{ err });
+                try writer.print("Parsing Error during Testing: {t}\n", .{err});
                 return err;
             },
         }
