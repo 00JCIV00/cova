@@ -1,12 +1,12 @@
 .{
     .name = .cova,
-    .minimum_zig_version = "0.15.1",
+    .minimum_zig_version = "0.16.0",
     .fingerprint = 0x88c84524738e1fc,
     .paths = .{
         "build.zig",
         "build.zig.zon",
         "src",
     },
-    .version = "0.10.1",
+    .version = "0.10.2",
     .dependencies = .{},
 }

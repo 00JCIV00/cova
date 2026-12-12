@@ -274,7 +274,7 @@ pub fn parseArgs(
 }
 
 /// Parse Context used to maintain state for recursive parsing of Commands.
-const ParseCtx = struct{
+const ParseCtx = struct {
     usage_help_flag: bool = false,
     arg_idx: u8 = 0,
     opt_term: bool = false,
@@ -351,7 +351,7 @@ fn parseArgsCtx(
                 if (should_parse) {
                     try cmd.setArgIdx(parse_ctx.arg_idx);
                     parse_ctx.arg_idx += 1;
-                    parseArgsCtx(args, CommandT, sub_cmd, writer, parse_config, parse_ctx) catch |err| return err;
+                    try parseArgsCtx(args, CommandT, sub_cmd, writer, parse_config, parse_ctx);
                     try cmd.setSubCmd(sub_cmd);
                     continue :parseArg;
                 }
