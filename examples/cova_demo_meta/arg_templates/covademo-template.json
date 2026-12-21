@@ -32,7 +32,7 @@
                     "short_name": 105,
                     "description": "A nested integer option.",
                     "type_name": "u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -42,7 +42,7 @@
                     "description": "A nested string option.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ],
@@ -52,14 +52,14 @@
                     "description": "A nested string value.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 10
                 },
                 {
                     "name": "nested_float_val",
                     "description": "A nested float value.",
                     "type_name": "f32",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]
@@ -97,7 +97,7 @@
                                     "description": "Non-Inheritable Option",
                                     "type_name": "bool",
                                     "type_alias": "toggle",
-                                    "set_behavior": "Last",
+                                    "set_behavior": "last",
                                     "max_entries": 1
                                 },
                                 {
@@ -107,7 +107,7 @@
                                     "description": "Inheritable Option",
                                     "type_name": "bool",
                                     "type_alias": "toggle",
-                                    "set_behavior": "Last",
+                                    "set_behavior": "last",
                                     "max_entries": 1
                                 }
                             ]
@@ -133,7 +133,7 @@
                             "description": "The 'in_bool' Option of type 'toggle'.",
                             "type_name": "bool",
                             "type_alias": "toggle",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -142,7 +142,7 @@
                             "short_name": 73,
                             "description": "The 'in_float' Option of type 'f32'.",
                             "type_name": "f32",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -152,7 +152,7 @@
                             "description": "The 'h_string' Option of type 'text'.",
                             "type_name": "[]const u8",
                             "type_alias": "text",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         }
                     ]
@@ -165,7 +165,7 @@
                     "short_name": 105,
                     "description": "The first Integer Value for the struct-cmd.",
                     "type_name": "i32",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -175,7 +175,7 @@
                     "description": "The 'str' Option.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -185,7 +185,7 @@
                     "description": "The 'str2' Option.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -194,7 +194,7 @@
                     "short_name": 102,
                     "description": "The 'flt' Option.",
                     "type_name": "f16",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -203,7 +203,7 @@
                     "short_name": 73,
                     "description": "The 'int2' Option.",
                     "type_name": "u16",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -212,7 +212,7 @@
                     "short_name": 109,
                     "description": "The 'multi-int' Value.",
                     "type_name": "u8",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 3
                 },
                 {
@@ -222,7 +222,7 @@
                     "description": "The 'multi-str' Value.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 5
                 },
                 {
@@ -232,7 +232,7 @@
                     "description": "The 'rgb-enum' Option.",
                     "type_name": "u2",
                     "type_alias": "covademo.DemoStruct.InnerEnum",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -242,7 +242,7 @@
                     "description": "The 'struct_bool' Option of type 'toggle'.",
                     "type_name": "bool",
                     "type_alias": "toggle",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -252,7 +252,7 @@
                     "description": "The 'struct_str' Option of type 'text'.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -261,7 +261,7 @@
                     "short_name": 82,
                     "description": "The 'struct_int' Option of type 'i64'.",
                     "type_name": "i64",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ],
@@ -270,7 +270,7 @@
                     "name": "multi-int-val",
                     "description": "The 'multi-int-val' Value.",
                     "type_name": "u16",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 2
                 }
             ]
@@ -286,7 +286,7 @@
                     "short_name": 105,
                     "description": "The first Integer Value for the union-cmd.",
                     "type_name": "i32",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -296,7 +296,7 @@
                     "description": "The first String Value for the union-cmd.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ],
@@ -305,7 +305,7 @@
                     "name": "union-uint",
                     "description": "The 'union-uint' Value.",
                     "type_name": "u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -313,7 +313,7 @@
                     "description": "The 'union-str' Value.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]
@@ -327,7 +327,7 @@
                     "name": "int",
                     "description": "The first Integer Value for the fn-cmd.",
                     "type_name": "i32",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -335,14 +335,14 @@
                     "description": "The first String Value for the fn-cmd.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
                     "name": "byte_array",
                     "description": "A 6-Byte Array for fn-cmd",
                     "type_name": "u8",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 6
                 }
             ]
@@ -359,7 +359,7 @@
                     "description": "The 'fname' Option.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -369,7 +369,7 @@
                     "description": "The 'lname' Option.",
                     "type_name": "[]const u8",
                     "type_alias": "text",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -378,7 +378,7 @@
                     "short_name": 97,
                     "description": "The 'age' Option.",
                     "type_name": "u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -388,7 +388,7 @@
                     "description": "The 'admin' Option.",
                     "type_name": "bool",
                     "type_alias": "toggle",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -397,7 +397,7 @@
                     "short_name": 114,
                     "description": "The 'ref-ids' Value.",
                     "type_name": "u8",
-                    "set_behavior": "Multi",
+                    "set_behavior": "multi",
                     "max_entries": 3
                 }
             ],
@@ -406,7 +406,7 @@
                     "name": "id",
                     "description": "The 'id' Value.",
                     "type_name": "u16",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]
@@ -424,7 +424,7 @@
             "group": "STRING",
             "type_name": "[]const u8",
             "type_alias": "string",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 4
         },
         {
@@ -434,7 +434,7 @@
             "description": "An integer option. (Can be given up to 10 times.)",
             "group": "INT",
             "type_name": "i16",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 10
         },
         {
@@ -443,7 +443,7 @@
             "short_name": 102,
             "description": "An float option. (Can be given up to 10 times.)",
             "type_name": "f16",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 10
         },
         {
@@ -454,7 +454,7 @@
             "group": "STRING",
             "type_name": "[]const u8",
             "type_alias": "filepath",
-            "set_behavior": "Last",
+            "set_behavior": "last",
             "max_entries": 1
         },
         {
@@ -465,7 +465,7 @@
             "group": "STRING",
             "type_name": "[]const u8",
             "type_alias": "text",
-            "set_behavior": "Last",
+            "set_behavior": "last",
             "max_entries": 1
         },
         {
@@ -475,7 +475,7 @@
             "description": "A cardinal number option.",
             "group": "INT",
             "type_name": "u8",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 3
         },
         {
@@ -489,7 +489,7 @@
             "group": "BOOL",
             "type_name": "bool",
             "type_alias": "toggle",
-            "set_behavior": "Last",
+            "set_behavior": "last",
             "max_entries": 1
         },
         {
@@ -500,7 +500,7 @@
             "group": "BOOL",
             "type_name": "bool",
             "type_alias": "toggle",
-            "set_behavior": "Last",
+            "set_behavior": "last",
             "max_entries": 1
         },
         {
@@ -509,7 +509,7 @@
             "short_name": 118,
             "description": "Set the CovaDemo verbosity level. (WIP)",
             "type_name": "u4",
-            "set_behavior": "Last",
+            "set_behavior": "last",
             "max_entries": 1
         }
     ],
@@ -520,7 +520,7 @@
             "group": "STRING",
             "type_name": "[]const u8",
             "type_alias": "text",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 10
         },
         {
@@ -528,14 +528,14 @@
             "description": "A boolean value for the command.",
             "type_name": "bool",
             "type_alias": "toggle",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 10
         },
         {
             "name": "cmd_u64",
             "description": "A u64 value for the command.",
             "type_name": "u64",
-            "set_behavior": "Multi",
+            "set_behavior": "multi",
             "max_entries": 3
         }
     ]

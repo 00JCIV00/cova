@@ -12,9 +12,9 @@
 
 const std = @import("std");
 const ascii = std.ascii;
-const builtin = std.builtin;
 const fmt = std.fmt;
 const fs = std.fs;
+const lang = std.lang;
 const log = std.log.scoped(.cova);
 const math = std.math;
 const mem = std.mem;
@@ -26,7 +26,7 @@ const toLower = ascii.lowerString;
 const toUpper = ascii.upperString;
 const parseInt = fmt.parseInt;
 const parseFloat = fmt.parseFloat;
-const Type = builtin.Type;
+const Type = lang.Type;
 
 const utils = @import("utils.zig");
 
@@ -330,7 +330,7 @@ pub fn Typed(comptime SetT: type, comptime config: Config) type {
             var arg_delim: u8 = ' ';
             const check_delim: bool = checkDelim: {
                 for (self.arg_delims) |delim| {
-                    if (mem.indexOfScalar(u8, set_arg, delim) != null) {
+                    if (mem.findScalar(u8, set_arg, delim) != null) {
                         arg_delim = delim;
                         break :checkDelim true;
                     }

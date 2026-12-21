@@ -47,7 +47,7 @@ fn optsToConf(comptime ConfigT: type, comptime conf_opts: anytype) ?ConfigT {
                 @typeInfo(@TypeOf(@field(conf, field_name))) == .optional and
                 @field(conf, field_name) != null
             ) or
-            utils.indexOfEql([]const u8, meta_info, field_name) == null
+            utils.findEql([]const u8, meta_info, field_name) == null
         ) continue;
         @field(conf, field_name) = @field(md_config, field_name);
     }

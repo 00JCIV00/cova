@@ -17,10 +17,8 @@
 
 const std = @import("std");
 const ascii = std.ascii;
-const builtin = std.builtin;
 const fmt = std.fmt;
 const heap = std.heap;
-const json = std.json;
 const log = std.log.scoped(.cova);
 const mem = std.mem;
 const sort = std.sort;
@@ -29,9 +27,6 @@ const Io = std.Io;
 const StaticStringMap = std.StaticStringMap;
 const StringArrayHashMap = std.StringArrayHashMapUnmanaged;
 const StringHashMap = std.StringHashMapUnmanaged;
-
-const toLower = ascii.toLower;
-const toUpper = ascii.toUpper;
 
 const Option = @import("Option.zig");
 const Value = @import("Value.zig");
@@ -454,18 +449,18 @@ pub fn Custom(comptime config: Config) type {
         };
         /// Check if an Argument from a specific Argument Group was used.
         pub fn checkArgGroup(self: @This(), ArgGroupT: ArgumentGroupType, arg_group: []const u8) bool {
-            if (utils.indexOfEql(ArgumentGroupType, &.{ .command, .all }, ArgGroupT)) |_| checkCmdGroup: {
+            if (utils.findEql(ArgumentGroupType, &.{ .command, .all }, ArgGroupT)) |_| checkCmdGroup: {
                 const sub_cmd = self.subCmd() orelse break :checkCmdGroup;
                 const sub_cmd_group = sub_cmd.cmd_group orelse break :checkCmdGroup;
                 if (mem.eql(u8, sub_cmd_group, arg_group)) //
                     return true;
             }
-            if (utils.indexOfEql(ArgumentGroupType, &.{ .option, .all }, ArgGroupT)) |_| checkOptGroup: {
+            if (utils.findEql(ArgumentGroupType, &.{ .option, .all }, ArgGroupT)) |_| checkOptGroup: {
                 const check_opts = self.getOpts(.{ .arg_group = arg_group }) catch break :checkOptGroup;
                 if (check_opts.count() > 0) //
                     return true;
             }
-            if (utils.indexOfEql(ArgumentGroupType, &.{ .value, .all }, ArgGroupT)) |_| checkValGroup: {
+            if (utils.findEql(ArgumentGroupType, &.{ .value, .all }, ArgGroupT)) |_| checkValGroup: {
                 const check_vals = self.getVals(.{ .arg_group = arg_group }) catch break :checkValGroup;
                 if (check_vals.count() > 0) //
                     return true;
@@ -589,7 +584,7 @@ pub fn Custom(comptime config: Config) type {
                     if (!mem.eql(u8, conf_group, opt_group)) //
                         continue;
                 }
-                _ = utils.indexOfEql([]const u8, opt_names, opt.name) orelse continue;
+                _ = utils.findEql([]const u8, opt_names, opt.name) orelse continue;
                 if (!opt.val.isSet()) //
                     continue;
                 opts_count += 1;
@@ -631,7 +626,7 @@ pub fn Custom(comptime config: Config) type {
                     const opt_group = opt.opt_group orelse continue;
                     if (!mem.eql(u8, conf_group, opt_group)) continue;
                 }
-                _ = utils.indexOfEql([]const u8, opt_names, opt.name) orelse continue;
+                _ = utils.findEql([]const u8, opt_names, opt.name) orelse continue;
                 if (!opt.val.isSet()) //
                     continue;
                 try opts_list.append(alloc, opt);
@@ -1265,12 +1260,12 @@ pub fn Custom(comptime config: Config) type {
         ) ?u8 {
             return shortName: {
                 for (arg_name) |char| {
-                    const ul_chars: [2]u8 = .{ toLower(char), toUpper(char) };
+                    const ul_chars: [2]u8 = .{ ascii.toLower(char), ascii.toUpper(char) };
                     for (ul_chars) |ul| {
                         if (
                             short_idx.* > 0 and (
-                                utils.indexOfEql(u8, short_names[0..short_idx.*], ul) != null or
-                                utils.indexOfEql(u8, excluded_short_opts[0..], ul) != null
+                                utils.findEql(u8, short_names[0..short_idx.*], ul) != null or
+                                utils.findEql(u8, excluded_short_opts[0..], ul) != null
                             )
                         ) continue;
                         short_names[short_idx.*] = ul;
@@ -1477,7 +1472,8 @@ pub fn Custom(comptime config: Config) type {
                         for (opts) |opt| {
                             if (mem.eql(u8, opt.name, arg_name)) {
                                 if (!opt.val.isSet() and type_info == .@"struct") {
-                                    if (!to_config.allow_unset) return error.ValueNotSet;
+                                    if (!to_config.allow_unset) //
+                                        return error.ValueNotSet;
                                     @field(out, field.name) = //
                                         if (field.default_value_ptr) |def_val| //
                                             @as(*const FieldT, @ptrCast(@alignCast(def_val))).* //
@@ -1505,7 +1501,8 @@ pub fn Custom(comptime config: Config) type {
                                     @field(out, field.name) = @as(*const FieldT, @ptrCast(@alignCast(def_val))).*;
                                     break;
                                 }
-                                if (type_info == .@"union") return @unionInit(ToT, field.name, val.getAs(FieldT) catch continue); 
+                                if (type_info == .@"union") //
+                                    return @unionInit(ToT, field.name, val.getAs(FieldT) catch continue);
                                 @field(out, field.name) = val.getAs(FieldT) catch |err| setVal: {
                                     if (!to_config.allow_incompatible) //
                                         return error.IncompatibleType;
@@ -1528,7 +1525,8 @@ pub fn Custom(comptime config: Config) type {
                                 for (opts) |opt| {
                                     if (mem.eql(u8, opt.name, arg_name)) {
                                         if (!opt.val.isSet() and type_info == .@"struct") {
-                                            if (!to_config.allow_unset) return error.ValueNotSet;
+                                            if (!to_config.allow_unset) //
+                                                return error.ValueNotSet;
                                             @field(out, field.name) = //
                                                 if (field.default_value_ptr) |def_val| //
                                                     @as(*const FieldT, @ptrCast(@alignCast(def_val))).* //
@@ -1571,12 +1569,12 @@ pub fn Custom(comptime config: Config) type {
                                             break :elmVal switch (ary_info) {
                                                 .bool => false,
                                                 .int, .float, => @as(ary.child, 0),
-                                                .pointer => "",    
+                                                .pointer => "",
                                                 else => if (!to_config.allow_incompatible) return error.IncompatibleType,
                                             };
                                         };
                                         if (type_info == .@"union") //
-                                            return @unionInit(ToT, field.name, f_ary); 
+                                            return @unionInit(ToT, field.name, f_ary);
                                         @field(out, field.name) = f_ary;
                                         break;
                                     }
@@ -1745,9 +1743,9 @@ pub fn Custom(comptime config: Config) type {
                         if (!valid_config.check_help_cmds) @splat("") //
                         else usage_help_strs;
                     for (cmds, 0..) |cmd, idx| {
-                        if (self.case_sensitive and utils.indexOfEql([]const u8, distinct_cmd[0..idx], cmd.name) != null) //
+                        if (self.case_sensitive and utils.findEql([]const u8, distinct_cmd[0..idx], cmd.name) != null) //
                             @compileError("The Sub Command '" ++ cmd.name ++ "' is set more than once.");
-                        if (!self.case_sensitive and utils.indexOfEqlIgnoreCase(distinct_cmd[0..idx], cmd.name) != null) //
+                        if (!self.case_sensitive and utils.findEqlIgnoreCase(distinct_cmd[0..idx], cmd.name) != null) //
                             @compileError("The Sub Command '" ++ cmd.name ++ "' is set more than once.");
                         distinct_cmd[idx + idx_offset] = cmd.name;
                     }
@@ -1767,16 +1765,16 @@ pub fn Custom(comptime config: Config) type {
                         if (!valid_config.check_help_opts) @splat("") //
                         else usage_help_strs;
                     for (opts, 0..) |opt, idx| {
-                        if (utils.indexOfEql([]const u8, distinct_name[0..], opt.name) != null) //
+                        if (utils.findEql([]const u8, distinct_name[0..], opt.name) != null) //
                             @compileError("The Option '" ++ opt.name ++ "' is set more than once.");
                         distinct_name[idx + idx_offset] = opt.name;
-                        if (opt.short_name != null and utils.indexOfEql(u8, distinct_short[0..], opt.short_name.?) != null) //
+                        if (opt.short_name != null and utils.findEql(u8, distinct_short[0..], opt.short_name.?) != null) //
                             @compileError("The Option Short Name '" ++ .{ opt.short_name.? } ++ "' is set more than once.");
                         distinct_short[idx + idx_offset] = opt.short_name orelse ' ';
                         if (opt.long_name) |long_name| {
                             if ( //
-                                (opt.case_sensitive and utils.indexOfEql([]const u8, distinct_long[0..], long_name) != null) or //
-                                (!opt.case_sensitive and utils.indexOfEqlIgnoreCase(distinct_long[0..], long_name) != null) //
+                                (opt.case_sensitive and utils.findEql([]const u8, distinct_long[0..], long_name) != null) or //
+                                (!opt.case_sensitive and utils.findEqlIgnoreCase(distinct_long[0..], long_name) != null) //
                             ) @compileError("The Option Long Name '" ++ long_name ++ "' is set more than once.");
                         }
                         distinct_long[idx + idx_offset] = opt.long_name orelse "a!garbage@long#name$";
@@ -1786,7 +1784,7 @@ pub fn Custom(comptime config: Config) type {
                 if (self.vals) |vals| {
                     var distinct_val: [max_args][]const u8 = @splat("");
                     for (vals, 0..) |val, idx| {
-                        if (utils.indexOfEql([]const u8, distinct_val[0..], val.name()) != null) //
+                        if (utils.findEql([]const u8, distinct_val[0..], val.name()) != null) //
                             @compileError("The Value '" ++ val.name ++ "' is set more than once.");
                         distinct_val[idx] = val.name();
                     }
@@ -1797,7 +1795,7 @@ pub fn Custom(comptime config: Config) type {
                     if (self.sub_cmds) |cmds| cmdGroups: {
                         const groups = self.cmd_groups orelse break :cmdGroups;
                         checkCmds: for (cmds) |cmd| {
-                            if (utils.indexOfEql([]const u8, groups, cmd.cmd_group orelse continue :checkCmds) == null) //
+                            if (utils.findEql([]const u8, groups, cmd.cmd_group orelse continue :checkCmds) == null) //
                                 @compileError("The Command '" ++ cmd.name ++ "' has non-existent Group '" ++ cmd.cmd_group.? ++ "'.\n" ++ 
                                     "This validation check can be disabled using `Command.Custom.ValidateConfig.check_arg_groups`.");
                         }
@@ -1806,7 +1804,7 @@ pub fn Custom(comptime config: Config) type {
                     if (self.opts) |opts| optGroups: {
                         const groups = self.opt_groups orelse break :optGroups;
                         checkCmds: for (opts) |opt| {
-                            if (utils.indexOfEql([]const u8, groups, opt.opt_group orelse continue :checkCmds) == null) //
+                            if (utils.findEql([]const u8, groups, opt.opt_group orelse continue :checkCmds) == null) //
                                 @compileError("The Option '" ++ opt.name ++ "' has non-existent Group '" ++ opt.opt_group.? ++ "'.\n" ++
                                     "This validation check can be disabled using `Command.Custom.ValidateConfig.check_arg_groups`.");
                         }
@@ -1815,7 +1813,7 @@ pub fn Custom(comptime config: Config) type {
                     if (self.mandatory_opt_groups) |man_groups| {
                         if (self.opt_groups) |groups| {
                             for (man_groups) |man_group| {
-                                if (utils.indexOfEql([]const u8, groups, man_group) == null)
+                                if (utils.findEql([]const u8, groups, man_group) == null)
                                     @compileError(fmt.comptimePrint("The Mandatory Option Group {s} is not in the given Option Groups.", .{ man_group }));
                             }
                         }
@@ -1825,7 +1823,7 @@ pub fn Custom(comptime config: Config) type {
                     if (self.vals) |vals| valGroups: {
                         const groups = self.val_groups orelse break :valGroups;
                         checkCmds: for (vals) |val| {
-                            if (utils.indexOfEql([]const u8, groups, val.valGroup() orelse continue :checkCmds) == null) //
+                            if (utils.findEql([]const u8, groups, val.valGroup() orelse continue :checkCmds) == null) //
                                 @compileError("The Value '" ++ val.name() ++ "' has non-existent Group '" ++ val.valGroup.? ++ "'.\n" ++
                                     "This validation check can be disabled using `Command.Custom.ValidateConfig.check_arg_groups`.");
                         }
@@ -1850,8 +1848,8 @@ pub fn Custom(comptime config: Config) type {
                                         "This validation check can be disabled using `Command.Custom.ValidateConfig.check_cmd_aliases`."
                                     );
                                 if ( //
-                                    (case_sense and utils.indexOfEql([]const u8, cmd_2.alias_names orelse continue :checkAliases, alias) != null) or //
-                                    (!case_sense and utils.indexOfEqlIgnoreCase(cmd_2.alias_names orelse continue :checkAliases, alias) != null) //
+                                    (case_sense and utils.findEql([]const u8, cmd_2.alias_names orelse continue :checkAliases, alias) != null) or //
+                                    (!case_sense and utils.findEqlIgnoreCase(cmd_2.alias_names orelse continue :checkAliases, alias) != null) //
                                 )
                                     @compileError(
                                         "The Command '" ++ cmd_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Command '" ++ 
@@ -1892,8 +1890,8 @@ pub fn Custom(comptime config: Config) type {
                                     );
                                 }
                                 if ( //
-                                    (case_sense and utils.indexOfEql([]const u8, opt_2.alias_long_names orelse continue :checkAliases, alias) != null) or //
-                                    (!case_sense and utils.indexOfEqlIgnoreCase(opt_2.alias_long_names orelse continue :checkAliases, alias) != null) //
+                                    (case_sense and utils.findEql([]const u8, opt_2.alias_long_names orelse continue :checkAliases, alias) != null) or //
+                                    (!case_sense and utils.findEqlIgnoreCase(opt_2.alias_long_names orelse continue :checkAliases, alias) != null) //
                                 ) {
                                     @compileError(
                                         "The Option '" ++ opt_1.name ++ "' has Alias '" ++ alias ++ "' which overshadows an Alias of the Option '" ++ 
@@ -2008,7 +2006,7 @@ pub fn Custom(comptime config: Config) type {
             const usage_description = fmt.comptimePrint(help_config.usage_desc_fmt, .{ self.name });
             const help_description = fmt.comptimePrint(help_config.help_desc_fmt, .{ self.name });
 
-            if (help_config.add_help_cmds and (utils.indexOfEql([]const u8, &.{ "help", "usage" }, self.name) == null)) {
+            if (help_config.add_help_cmds and (utils.findEql([]const u8, &.{ "help", "usage" }, self.name) == null)) {
                 const add_cmd_help_group = switch (help_config.add_cmd_help_group) {
                     .add_if_others => ifOthers: {
                         if (init_cmd.cmd_groups) |cmd_groups| {
@@ -2060,7 +2058,7 @@ pub fn Custom(comptime config: Config) type {
                 var init_subcmds = try alloc.alloc(@This(), sub_len);
                 inline for (sub_cmds, 0..) |cmd, idx| //
                     init_subcmds[idx] = try cmd.initCtx(init_config, false, init_cmd, alloc);
-                if (help_config.add_help_cmds and (utils.indexOfEql([]const u8, &.{ "help", "usage" }, self.name) == null)) {
+                if (help_config.add_help_cmds and (utils.findEql([]const u8, &.{ "help", "usage" }, self.name) == null)) {
                     init_subcmds[sub_len - 2] = init_cmd.sub_cmds.?[sub_len - 2];
                     init_subcmds[sub_len - 1] = init_cmd.sub_cmds.?[sub_len - 1];
                 }

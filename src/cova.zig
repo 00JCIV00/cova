@@ -52,7 +52,7 @@ pub fn tokenizeArgs(arg_str: []const u8, alloc: mem.Allocator, token_config: Tok
         return error.UnbalancedGrouperPairs;
     }
     for (arg_str, 0..) |char, idx| {
-        if (mem.indexOfScalar(u8, token_config.delimiters, char) != null and quote_char == null) {
+        if (mem.findScalar(u8, token_config.delimiters, char) != null and quote_char == null) {
             end = idx;
             if (start == end) {
                 start += 1;
@@ -61,8 +61,8 @@ pub fn tokenizeArgs(arg_str: []const u8, alloc: mem.Allocator, token_config: Tok
             try args_list.append(alloc, arg_str[start..end]);
             start = end + 1;
         }
-        else if (quote_char == null and mem.indexOfScalar(u8, token_config.groupers_open, char) != null) {
-            if (mem.indexOfScalar(u8, token_config.groupers_open, char)) |close_idx| {
+        else if (quote_char == null and mem.findScalar(u8, token_config.groupers_open, char) != null) {
+            if (mem.findScalar(u8, token_config.groupers_open, char)) |close_idx| {
                 quote_char = token_config.groupers_close[close_idx];
                 start = idx + 1;
             }
@@ -320,7 +320,7 @@ fn parseArgsCtx(
                             ( //
                                 CommandT.allow_abbreviated_cmds and //
                                 arg.len >= @min(sub_cmd.name.len, CommandT.abbreviated_min_len) and //
-                                mem.indexOf(u8, sub_cmd.name, arg) != null and //
+                                mem.find(u8, sub_cmd.name, arg) != null and //
                                 sub_cmd.name[0] == arg[0] //
                             ) //
                         ) break :shouldParse true //
@@ -331,7 +331,7 @@ fn parseArgsCtx(
                                     ( //
                                         CommandT.allow_abbreviated_cmds and //
                                         arg.len >= @min(alias.len, CommandT.abbreviated_min_len) and //
-                                        mem.indexOf(u8, alias, arg) != null and //
+                                        mem.find(u8, alias, arg) != null and //
                                         alias[0] == arg[0] //
                                     ) //
                                 ) break :shouldParse true;
@@ -414,7 +414,7 @@ fn parseArgsCtx(
                             continue;
                         log.debug("Parsing Option: {s}", .{ opt.name });
                         // Handle Argument provided to this Option with the Option/Value Separator (like '=') instead of ' '.
-                        if (mem.indexOfScalar(u8, CommandT.OptionT.opt_val_seps, short_opts[short_idx + 1]) != null) {
+                        if (mem.findScalar(u8, CommandT.OptionT.opt_val_seps, short_opts[short_idx + 1]) != null) {
                             if (mem.eql(u8, opt.val.childType(), "bool") and !opt.val.hasCustomParseFn()) {
                                 log.err("The Option '{c}{?c}: {s}' is a Boolean/Toggle and cannot take an argument.", .{
                                     short_pf,
@@ -496,7 +496,7 @@ fn parseArgsCtx(
                                 short_names[idx] = s_opt.short_name orelse continue;
                                 idx += 1;
                             }
-                            if (mem.indexOfScalar(u8, short_names, short_opts[short_idx + 1]) == null) {
+                            if (mem.findScalar(u8, short_names, short_opts[short_idx + 1]) == null) {
                                 try opt.val.set(short_opts[(short_idx + 1)..]);
                                 try opt.setArgIdx(parse_ctx.arg_idx);
                                 parse_ctx.arg_idx += 1;
@@ -513,7 +513,7 @@ fn parseArgsCtx(
                     break :checkLongOpt;
                 cur_pf = long_pf;
                 log.debug("Parsing Long Option...", .{});
-                const split_idx = (mem.indexOfAny(u8, arg[long_pf.len..], OptionT.opt_val_seps) orelse arg.len - long_pf.len) + long_pf.len;
+                const split_idx = (mem.findAny(u8, arg[long_pf.len..], OptionT.opt_val_seps) orelse arg.len - long_pf.len) + long_pf.len;
                 const long_opt = arg[long_pf.len..split_idx];
                 cur_opt = long_opt;
                 const sep_arg = //
@@ -540,7 +540,7 @@ fn parseArgsCtx(
                                 mem.eql(u8, long_opt, long_name) or //
                                 ( //
                                     OptionT.allow_abbreviated_long_opts and //
-                                    mem.indexOf(u8, long_name, long_opt) != null and long_name[0] == long_opt[0] //
+                                    mem.find(u8, long_name, long_opt) != null and long_name[0] == long_opt[0] //
                                 ) //
                             else //
                                 ascii.eqlIgnoreCase(long_opt, long_name) or //
@@ -685,7 +685,7 @@ fn parseArgsCtx(
             const group_man = groupMan: {
                 const man_groups = cmd.mandatory_opt_groups orelse break :groupMan false;
                 const group = opt.opt_group orelse break :groupMan false;
-                break :groupMan utils.indexOfEql([]const u8, man_groups, group) != null;
+                break :groupMan utils.findEql([]const u8, man_groups, group) != null;
             };
             if ( //
                 (opt.mandatory or group_man) and //

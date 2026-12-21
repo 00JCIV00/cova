@@ -2,7 +2,7 @@
     "name": "basic-app",
     "description": "A basic user management application designed to highlight key features of the Cova library.",
     "version": "0.10.2",
-    "ver_date": "23 OCT 2024",
+    "ver_date": "07 MAY 2026",
     "author": "00JCIV00",
     "copyright": "MIT License"
 },
@@ -24,7 +24,7 @@
                     "short_name": 102,
                     "description": "User's First Name.",
                     "type_name": "[]const u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -33,7 +33,7 @@
                     "short_name": 108,
                     "description": "User's Last Name.",
                     "type_name": "[]const u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -42,7 +42,7 @@
                     "short_name": 97,
                     "description": "User's Age.",
                     "type_name": "u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -51,7 +51,7 @@
                     "short_name": 112,
                     "description": "User's Phone #.",
                     "type_name": "[]const u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 },
                 {
@@ -60,7 +60,7 @@
                     "short_name": 65,
                     "description": "User's Address.",
                     "type_name": "[]const u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ],
@@ -69,7 +69,7 @@
                     "name": "is-admin",
                     "description": "Add this user as an admin?",
                     "type_name": "bool",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]
@@ -86,7 +86,7 @@
                     "name": "val-00",
                     "description": "",
                     "type_name": "[]const u8",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]
@@ -106,7 +106,7 @@
                             "short_name": 105,
                             "description": "The 'id' Option.",
                             "type_name": "u16",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -115,7 +115,7 @@
                             "short_name": 97,
                             "description": "The 'admin' Option.",
                             "type_name": "bool",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -124,7 +124,7 @@
                             "short_name": 65,
                             "description": "The 'age' Option.",
                             "type_name": "u8",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -133,7 +133,7 @@
                             "short_name": 102,
                             "description": "The 'first-name' Option.",
                             "type_name": "[]const u8",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -142,7 +142,7 @@
                             "short_name": 108,
                             "description": "The 'last-name' Option.",
                             "type_name": "[]const u8",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -151,7 +151,7 @@
                             "short_name": 112,
                             "description": "The 'phone' Option.",
                             "type_name": "[]const u8",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         },
                         {
@@ -160,7 +160,7 @@
                             "short_name": 100,
                             "description": "The 'address' Option.",
                             "type_name": "[]const u8",
-                            "set_behavior": "Last",
+                            "set_behavior": "last",
                             "max_entries": 1
                         }
                     ]
@@ -189,7 +189,7 @@
                     ],
                     "type_name": "[]const u8",
                     "type_alias": "filepath",
-                    "set_behavior": "Last",
+                    "set_behavior": "last",
                     "max_entries": 1
                 }
             ]

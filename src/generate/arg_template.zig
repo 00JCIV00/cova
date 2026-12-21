@@ -230,7 +230,7 @@ pub fn createArgTemplate(
         comptime var path = //
             if (at_config.local_filepath.len >= 0) at_config.local_filepath //
             else ".";
-        comptime { if (mem.indexOfScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
+        comptime { if (mem.findScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
         try Io.Dir.cwd().createDirPath(io, path);
         break :genFilepath path ++ at_name ++ "-template." ++ @tagName(at_kind);
     };

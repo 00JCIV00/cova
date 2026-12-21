@@ -66,7 +66,7 @@ pub fn createTabCompletion(
                 tc_config.local_filepath //
             else //
                 ".";
-        comptime { if (mem.indexOfScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
+        comptime { if (mem.findScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
         try Io.Dir.cwd().createDirPath(io, path);
         const path_out = path;
         break :genFilepath path_out ++ filename;
@@ -263,7 +263,7 @@ fn cmdTabCompletionBash(
     var args_iter = mem.splitScalar(u8, args_list, ' ');
     while (args_iter.next()) |arg| {
         if ( //
-            utils.indexOfEql([]const u8, &.{ "usage", "help"}, arg) != null or //
+            utils.findEql([]const u8, &.{ "usage", "help"}, arg) != null or //
             mem.eql(u8, if(arg.len < long_pf.len) continue else arg[0..long_pf.len], long_pf) //
         ) continue;
         try tc_writer.print(

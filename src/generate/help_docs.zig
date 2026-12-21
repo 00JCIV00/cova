@@ -277,7 +277,7 @@ fn createManpageCtx(
                 mp_config.local_filepath //
             else //
                 ".";
-        comptime { if (mem.indexOfScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
+        comptime { if (mem.findScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
         path = path ++ "manpages/";
         try Io.Dir.cwd().createDirPath(io, path);
         break :genFilepath path ++ mp_name ++ "." ++ .{ mp_config.section };
@@ -352,7 +352,7 @@ fn createManpageCtx(
     if (!mp_config.recursive_gen or (mp_ctx.cur_depth + 1 >= mp_config.recursive_max_depth)) //
         return;
     inline for (cmd.sub_cmds orelse return) |sub_cmd| {
-        comptime if (utils.indexOfEql([]const u8, mp_config.recursive_blocklist, sub_cmd.name) != null) //
+        comptime if (utils.findEql([]const u8, mp_config.recursive_blocklist, sub_cmd.name) != null) //
             continue;
         comptime var new_ctx = mp_ctx;
         new_ctx.cur_depth += 1;
@@ -382,7 +382,7 @@ fn createMarkdownCtx(
         comptime var path = //
             if (md_config.local_filepath.len >= 0) md_config.local_filepath //
             else ".";
-        comptime { if (mem.indexOfScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
+        comptime { if (mem.findScalar(u8, &.{ '/', '\\' }, path[path.len - 1]) == null) path = path ++ "/"; }
         path = path ++ "markdown/";
         try Io.Dir.cwd().createDirPath(io, path);
         break :genFilepath path ++ md_name ++ ".md";
@@ -502,7 +502,7 @@ fn createMarkdownCtx(
     if (!md_config.recursive_gen or (md_ctx.cur_depth + 1 >= md_config.recursive_max_depth)) //
         return;
     inline for (cmd.sub_cmds orelse return) |sub_cmd| {
-        comptime if (utils.indexOfEql([]const u8, md_config.recursive_blocklist, sub_cmd.name) != null) //
+        comptime if (utils.findEql([]const u8, md_config.recursive_blocklist, sub_cmd.name) != null) //
             continue;
         comptime var new_ctx = md_ctx;
         new_ctx.cur_depth += 1;

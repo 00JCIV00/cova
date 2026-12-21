@@ -306,7 +306,7 @@ pub fn main(init: std.process.Init) !void {
         try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = ".ba_persist", .data = "users.csv" });
         for (user_filename_buf[0..9], "users.csv") |*u, c| u.* = c;
     };
-    const ufb_end = std.mem.indexOfScalar(u8, user_filename_buf[0..], 0) orelse 9;
+    const ufb_end = std.mem.findScalar(u8, user_filename_buf[0..], 0) orelse 9;
     const user_filename = user_filename_buf[0..ufb_end];
     std.log.debug("User File Name: '{s}'", .{ user_filename });
 
@@ -342,7 +342,7 @@ pub fn main(init: std.process.Init) !void {
         var rand_buf: [2]u8 = undefined;
         init.io.random(rand_buf[0..]);
         var user_id = std.mem.readInt(u16, rand_buf[0..], .native);
-        while (std.mem.indexOfScalar(u16, users_mal.items(._id), user_id)) |_| {
+        while (std.mem.findScalar(u16, users_mal.items(._id), user_id)) |_| {
             init.io.random(rand_buf[0..]);
             user_id = std.mem.readInt(u16, rand_buf[0..], .native);
         }
