@@ -298,7 +298,7 @@ pub fn main(init: std.process.Init) !void {
     // The `cova.utils.displayCmdInfo()` function is useful for seeing the results of a parsed 
     // Command. This is done recursively for any sub Argument Types within the Command and can be
     // used to debug said Command.
-    if (builtin.mode == .Debug) try cova.utils.displayCmdInfo(CommandT, main_cmd, alloc, stdout, true);
+    if (builtin.mode == .debug) try cova.utils.displayCmdInfo(CommandT, main_cmd, alloc, stdout, true);
 
     // - App Vars
     var user_filename_buf: [100]u8 = @splat(0);

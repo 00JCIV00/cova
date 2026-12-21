@@ -23,7 +23,6 @@ const heap = std.heap;
 const json = std.json;
 const log = std.log.scoped(.cova);
 const mem = std.mem;
-const meta = std.meta;
 const sort = std.sort;
 const ArrayList = std.ArrayList;
 const Io = std.Io;
@@ -230,8 +229,8 @@ pub const Config = struct {
         config.opt_config = Option.Config.optimized(OptimizeConfig, optimize_config);
         config.val_config = Value.Config.optimized(OptimizeConfig, optimize_config);
         if (optimize_config.no_formats) {
-            inline for (meta.fields(@This())) |field| {
-                if (mem.endsWith(u8, field.name, "_fmt")) @field(config, field.name) = "";
+            inline for (@typeInfo(@This()).@"struct".field_names) |field_name| {
+                if (mem.endsWith(u8, field_name, "_fmt")) @field(config, field_name) = "";
             }
         }
         const conf = config;
@@ -1013,7 +1012,6 @@ pub fn Custom(comptime config: Config) type {
             /// Convert Fields with default values to Options instead of Values.
             /// There's a corresponding field in the `ToConfig`.
             default_val_opts: bool = false,
-
             /// A Name for the Command.
             /// A null value will default to the Type name of the Struct.
             cmd_name: ?[]const u8 = null,
@@ -1031,7 +1029,6 @@ pub fn Custom(comptime config: Config) type {
             cmd_group: ?[]const u8 = null,
             /// Hide this Command.
             cmd_hidden: bool = false,
-
             /// Descriptions of the Command's Arguments (Sub Commands, Options, and Values).
             /// When converting a Struct or Union, these Descriptions will be used across this Command and all of its sub-Commands.
             /// When converting a Function, these Argument Names and Descriptions will be used for this Command only (no sub-Commands).
@@ -1048,7 +1045,6 @@ pub fn Custom(comptime config: Config) type {
             /// During parsing, mandate that THIS Command, and its aliases, must be used in a case-sensitive manner.
             /// This will NOT affect Command Validation nor Tab-Completion.
             case_sensitive: bool = config.global_case_sensitive,
-
             /// Max number of Sub Commands.
             max_cmds: u8 = max_args,
             /// Max number of Options.
@@ -1079,8 +1075,8 @@ pub fn Custom(comptime config: Config) type {
         /// - Arrays of Valid Optionals = Multi-Options
         pub fn fromStructOrUnion(comptime FromT: type, comptime from_config: FromConfig) @This() {
             const from_info = @typeInfo(FromT);
-            if (from_info != .@"struct" and from_info != .@"union") @compileError("Provided Type is not a Struct or Union.");
-
+            if (from_info != .@"struct" and from_info != .@"union") //
+                @compileError("Provided Type is not a Struct or Union.");
             var from_cmds_buf: [from_config.max_cmds]@This() = undefined;
             const from_cmds = from_cmds_buf[0..];
             var cmds_idx: u8 = 0;
@@ -1093,41 +1089,45 @@ pub fn Custom(comptime config: Config) type {
             var from_vals_buf: [from_config.max_vals]ValueT = undefined;
             const from_vals = from_vals_buf[0..];
             var vals_idx: u8 = 0;
-
             // TODO: Make this a nullable field and just use null conditional syntax for adding descriptions below.
             const arg_descriptions = StaticStringMap([]const u8).initComptime(from_config.sub_descriptions);
-
-            const fields = meta.fields(FromT);
-            const start_idx = if (from_config.ignore_first) 1 else 0;
+            const fields = ValueT.TypeComponent.compList(FromT);
+            const start_idx = //
+                if (from_config.ignore_first) 1 //
+                else 0;
             inline for (fields[start_idx..]) |field| {
                 if (from_config.ignore_prefix) |prefix| {
-                    if (field.name.len > prefix.len and mem.eql(u8, field.name[0..prefix.len], prefix)) continue;
+                    if (field.name.len > prefix.len and mem.eql(u8, field.name[0..prefix.len], prefix)) //
+                        continue;
                 }
                 var arg_name_buf: [field.name.len]u8 = field.name[0..].*;
-                const arg_name = if (!from_config.convert_syntax) field.name else argName: {
+                const arg_name = argName: {
+                    if (!from_config.convert_syntax) //
+                        break :argName field.name;
                     _ = mem.replace(u8, field.name[1..], "_", "-", arg_name_buf[1..]);
                     const arg_name_out = arg_name_buf;
                     break :argName arg_name_out[0..];
                 };
                 const arg_description = arg_descriptions.get(field.name);
                 // Handle Argument Types.
-                switch (field.type) {
+                const FieldT = field.T.?;
+                switch (FieldT) {
                     @This() => {
-                        if (field.defaultValue()) |default| {
+                        if (field.defaultValue(@This())) |default| {
                             from_cmds[cmds_idx] = default;
                             cmds_idx += 1;
                             continue;
                         }
                     },
                     OptionT => {
-                        if (field.defaultValue()) |default| {
+                        if (field.defaultValue(OptionT)) |default| {
                             from_opts[opts_idx] = default;
                             opts_idx += 1;
                             continue;
                         }
                     },
                     ValueT => {
-                        if (field.defaultValue()) |default| {
+                        if (field.defaultValue(ValueT)) |default| {
                             from_vals[vals_idx] = default;
                             vals_idx += 1;
                             continue;
@@ -1135,8 +1135,7 @@ pub fn Custom(comptime config: Config) type {
                     },
                     else => {},
                 }
-
-                const field_info = @typeInfo(field.type);
+                const field_info = @typeInfo(FieldT);
                 // Handle non-Argument Types.
                 switch (field_info) {
                     // Commands
@@ -1147,7 +1146,7 @@ pub fn Custom(comptime config: Config) type {
                             new_config.cmd_description = arg_description orelse "The '" ++ arg_name ++ "' Command.";
                             break :subConfig new_config;
                         };
-                        from_cmds[cmds_idx] = from(field.type, sub_config);
+                        from_cmds[cmds_idx] = from(FieldT, sub_config);
                         cmds_idx += 1;
                     },
                     // Options
@@ -1170,7 +1169,7 @@ pub fn Custom(comptime config: Config) type {
                     // Values
                     .bool, .int, .float, .pointer, .@"enum" => {
                         if (from_config.default_val_opts and field.default_value_ptr != null) {
-                            from_opts[opts_idx] = (OptionT.from(field, .{ 
+                            from_opts[opts_idx] = (OptionT.from(field, .{
                                 .name = arg_name,
                                 .short_name = if (from_config.attempt_short_opts) optShortName(
                                     arg_name, 
@@ -1225,10 +1224,9 @@ pub fn Custom(comptime config: Config) type {
                         }
                     },
                     // Incompatible
-                    else => if (!from_config.ignore_incompatible) @compileError("The field '" ++ field.name ++ "' of Type '" ++ @typeName(field.type) ++ "' is incompatible as it cannot be converted to a Command, Option, or Value."),
+                    else => if (!from_config.ignore_incompatible) @compileError("The field '" ++ field.name ++ "' of Type '" ++ @typeName(FieldT) ++ "' is incompatible as it cannot be converted to a Command, Option, or Value."),
                 }
             }
-
             var cmd_name_buf: [@typeName(FromT).len]u8 = undefined;
             const cmd_name = if (from_config.cmd_name) |c_name| c_name else cmdName: {
                 if (!from_config.convert_syntax) break :cmdName @typeName(FromT) else {
@@ -1291,7 +1289,7 @@ pub fn Custom(comptime config: Config) type {
         /// - Functions, Structs, Unions = Commands
         /// - Valid Single-Parameters = Single-Values (Valid Values can be found under `Value.zig/Generic`.)
         /// - Valid Array/Slice-Parameters = Multi-Values
-        /// - Note: Options can not be generated from Functions due to the lack of parameter names in `std.builtin.Type.@"fn".Param`.
+        /// - Note: Options can not be generated from Functions due to the lack of parameter names in `std.lang.Type.@"fn"`.
         pub fn fromFn(comptime FromFn: type, comptime from_config: FromConfig) @This() {
             const from_info = @typeInfo(FromFn);
             if (from_info != .@"fn") //
@@ -1303,12 +1301,12 @@ pub fn Custom(comptime config: Config) type {
             const from_vals = from_vals_buf[0..];
             var vals_idx: u8 = 0;
             const arg_details = from_config.sub_descriptions; //StaticStringMap([]const u8).initComptime(from_config.sub_descriptions);
-            const params = from_info.@"fn".params;
+            const params = ValueT.TypeComponent.compList(FromFn);
             const start_idx = //
                 if (from_config.ignore_first) 1 //
                 else 0;
             inline for (params[start_idx..], 0..) |param, idx| {
-                const ParamT = param.type orelse @compileError(fmt.comptimePrint("Missing Parameter Type: {d}", .{ idx }));
+                const ParamT = param.T orelse @compileError(fmt.comptimePrint("Missing Parameter Type: {d}", .{ idx }));
                 switch (ParamT) {
                     Io, mem.Allocator => continue,
                     else => {},
@@ -1356,7 +1354,7 @@ pub fn Custom(comptime config: Config) type {
                         }
                     },
                     // Incompatible
-                    else => if (!from_config.ignore_incompatible) @compileError("The parameter of Type '" ++ @typeName(param.type) ++ "' is incompatible as it cannot be converted to a Command or Value."),
+                    else => if (!from_config.ignore_incompatible) @compileError("The parameter of Type '" ++ @typeName(ParamT) ++ "' is incompatible as it cannot be converted to a Command or Value."),
                 }
             }
 
@@ -1451,27 +1449,28 @@ pub fn Custom(comptime config: Config) type {
             };
             defer alloc.free(vals);
             var out: ToT = undefined;
-            const fields = meta.fields(ToT);
+            const fields = comptime ValueT.TypeComponent.compList(ToT);
             inline for (fields) |field| {
-                if (field.type == @This() or field.type == OptionT or field.type == ValueT) //
+                const FieldT = field.T.?;
+                if (FieldT == @This() or FieldT == OptionT or FieldT == ValueT) //
                     continue;
                 var arg_name_buf: [field.name.len]u8 = field.name[0..].*;
                 const arg_name = if (!to_config.convert_syntax) field.name else argName: {
                     _ = mem.replace(u8, field.name[1..], "_", "-", arg_name_buf[1..]);
                     break :argName arg_name_buf[0..];
                 };
-                const field_info = @typeInfo(field.type);
+                const field_info = @typeInfo(FieldT);
                 switch (field_info) {
                     // Commands
                     .@"struct" => {
                         @field(out, field.name) = //
                             if (self.subCmd() != null and mem.eql(u8, self.subCmd().?.name, arg_name)) //
-                                try self.subCmd().?.to(field.type, to_config) //
-                            else if (to_config.allow_unset) field.type{} //
+                                try self.subCmd().?.to(FieldT, to_config) //
+                            else if (to_config.allow_unset) FieldT{} //
                             else return error.ValueNotSet;
                     },
                     .@"union" => if (self.subCmd() != null and mem.eql(u8, self.subCmd().?.name, arg_name)) {
-                        return @unionInit(ToT, field.name, try self.subCmd().?.to(field.type, to_config));
+                        return @unionInit(ToT, field.name, try self.subCmd().?.to(FieldT, to_config));
                     },
                     // Options
                     .optional => |f_opt| if (self.opts) |opts| {
@@ -1481,7 +1480,7 @@ pub fn Custom(comptime config: Config) type {
                                     if (!to_config.allow_unset) return error.ValueNotSet;
                                     @field(out, field.name) = //
                                         if (field.default_value_ptr) |def_val| //
-                                            @as(*const field.type, @ptrCast(@alignCast(def_val))).* //
+                                            @as(*const FieldT, @ptrCast(@alignCast(def_val))).* //
                                         else null;
                                     break;
                                 }
@@ -1503,16 +1502,16 @@ pub fn Custom(comptime config: Config) type {
                                         log.err("The Field '{s}' has no default value.", .{ field.name });
                                         return error.NoDefaultValue;
                                     };
-                                    @field(out, field.name) = @as(*const field.type, @ptrCast(@alignCast(def_val))).*;
+                                    @field(out, field.name) = @as(*const FieldT, @ptrCast(@alignCast(def_val))).*;
                                     break;
                                 }
-                                if (type_info == .@"union") return @unionInit(ToT, field.name, val.getAs(field.type) catch continue); 
-                                @field(out, field.name) = val.getAs(field.type) catch |err| setVal: {
+                                if (type_info == .@"union") return @unionInit(ToT, field.name, val.getAs(FieldT) catch continue); 
+                                @field(out, field.name) = val.getAs(FieldT) catch |err| setVal: {
                                     if (!to_config.allow_incompatible) //
                                         return error.IncompatibleType;
                                     break :setVal switch (field_info) {
                                         .bool => false,
-                                        .int, .float, => @as(field.type, 0),
+                                        .int, .float, => @as(FieldT, 0),
                                         .pointer => "",
                                         else => return err,
                                     };
@@ -1532,7 +1531,7 @@ pub fn Custom(comptime config: Config) type {
                                             if (!to_config.allow_unset) return error.ValueNotSet;
                                             @field(out, field.name) = //
                                                 if (field.default_value_ptr) |def_val| //
-                                                    @as(*const field.type, @ptrCast(@alignCast(def_val))).* //
+                                                    @as(*const FieldT, @ptrCast(@alignCast(def_val))).* //
                                                 else //
                                                     @splat(null);
                                             break;
@@ -1540,7 +1539,7 @@ pub fn Custom(comptime config: Config) type {
                                         const val_tag = //
                                             if (a_opt.child == []const u8) "string" //
                                             else @typeName(a_opt.child);
-                                        var f_ary: field.type = undefined;
+                                        var f_ary: FieldT = undefined;
                                         for (f_ary[0..], 0..) |*elm, idx| //
                                             elm.* = @field(opt.val.generic, val_tag).state(false)._set_args[idx];
                                         if (type_info == .@"union") //
@@ -1561,13 +1560,13 @@ pub fn Custom(comptime config: Config) type {
                                                 log.err("The Field '{s}' has no default value.", .{ field.name });
                                                 return error.NoDefaultValue;
                                             };
-                                            @field(out, field.name) = @as(*const field.type, @ptrCast(@alignCast(def_val))).*;
+                                            @field(out, field.name) = @as(*const FieldT, @ptrCast(@alignCast(def_val))).*;
                                             break;
                                         }
                                         const val_tag = //
                                             if (ary.child == []const u8) "string" //
                                             else @typeName(ary.child);
-                                        var f_ary: field.type = undefined;
+                                        var f_ary: FieldT = undefined;
                                         for (f_ary[0..], 0..) |*elm, idx| elm.* = @field(val.generic, val_tag).state(false)._set_args[idx] orelse elmVal: {
                                             break :elmVal switch (ary_info) {
                                                 .bool => false,
@@ -1637,7 +1636,7 @@ pub fn Custom(comptime config: Config) type {
             }
             const cmd_vals = self.vals orelse {
                 log.err("The provided function requires {d} parameters but only {d} was/were provided.", .{
-                    fn_info.@"fn".params.len,
+                    fn_info.@"fn".param_types.len,
                     if (self.vals == null) 0 //
                     else self.vals.?.len,
                 });
@@ -1645,12 +1644,12 @@ pub fn Custom(comptime config: Config) type {
             };
             const params = valsToParams: {
                 const param_types = comptime paramTypes: {
-                    var types: [fn_info.@"fn".params.len]type = undefined;
-                    for (types[0..], fn_info.@"fn".params) |*T, param| //
-                        T.* = param.type.?;
+                    var types: [fn_info.@"fn".param_types.len]type = undefined;
+                    for (types[0..], fn_info.@"fn".param_types) |*T, ParamT| //
+                        T.* = ParamT orelse @compileError("Anytype Parameters are not supported.");
                     break :paramTypes types;
                 };
-                var params_tuple: meta.Tuple(param_types[0..]) = undefined;
+                var params_tuple: @Tuple(param_types[0..]) = undefined;
                 var val_idx: usize = 0;
                 inline for (param_types, &params_tuple, 0..) |ParamT, *param, idx| {
                     param.* = setParam: {

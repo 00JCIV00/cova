@@ -37,19 +37,19 @@ const meta_info: []const []const u8 = &.{
 fn optsToConf(comptime ConfigT: type, comptime conf_opts: anytype) ?ConfigT {
     if (!conf_opts.provided) //
         return null;
-    var conf = ConfigT{};
-    for (@typeInfo(ConfigT).@"struct".fields) |field| {
-        if (mem.eql(u8, field.name, "provided")) //
+    var conf: ConfigT = .{};
+    for (@typeInfo(ConfigT).@"struct".field_names) |field_name| {
+        if (mem.eql(u8, field_name, "provided")) //
             continue;
-        @field(conf, field.name) = @field(conf_opts, field.name);
+        @field(conf, field_name) = @field(conf_opts, field_name);
         if (
             (
-                @typeInfo(@TypeOf(@field(conf, field.name))) == .optional and
-                @field(conf, field.name) != null
+                @typeInfo(@TypeOf(@field(conf, field_name))) == .optional and
+                @field(conf, field_name) != null
             ) or
-            utils.indexOfEql([]const u8, meta_info, field.name) == null
+            utils.indexOfEql([]const u8, meta_info, field_name) == null
         ) continue;
-        @field(conf, field.name) = @field(md_config, field.name);
+        @field(conf, field_name) = @field(md_config, field_name);
     }
     return conf;
 }
@@ -64,9 +64,9 @@ pub fn main(init: proc.Init) !void {
             break :docKinds kinds_out[0..];
         }
         const mdk_info = @typeInfo(generate.MetaDocConfig.MetaDocKind);
-        var kinds_list: [mdk_info.@"enum".fields[1..].len]generate.MetaDocConfig.MetaDocKind = undefined;
-        for (mdk_info.@"enum".fields[1..], kinds_list[0..]) |field, *kind| //
-            kind.* = @enumFromInt(field.value);
+        var kinds_list: [mdk_info.@"enum".field_values[1..].len]generate.MetaDocConfig.MetaDocKind = undefined;
+        for (mdk_info.@"enum".field_values[1..], kinds_list[0..]) |field_val, *kind| //
+            kind.* = @enumFromInt(field_val);
         const kinds_out = kinds_list;
         break :docKinds kinds_out[0..];
     };

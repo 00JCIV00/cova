@@ -546,7 +546,7 @@ fn parseArgsCtx(
                                 ascii.eqlIgnoreCase(long_opt, long_name) or //
                                 ( //
                                     OptionT.allow_abbreviated_long_opts and  //
-                                    ascii.indexOfIgnoreCase(long_name, long_opt) != null and  //
+                                    ascii.findIgnoreCase(long_name, long_opt) != null and  //
                                     ascii.eqlIgnoreCase(long_name[0..1], long_opt[0..1]) //
                                 );
                         }) {

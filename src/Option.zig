@@ -14,7 +14,6 @@ const std = @import("std");
 const ascii = std.ascii;
 const fmt = std.fmt;
 const mem = std.mem;
-const meta = std.meta;
 const ArrayList = std.ArrayList;
 const Io = std.Io;
 
@@ -136,9 +135,9 @@ pub const Config = struct {
         };
         config.val_config = Value.Config.optimized(OptimizeConfig, optimize_config);
         if (optimize_config.no_formats) {
-            inline for (meta.fields(@This())) |field| {
-                if (mem.endsWith(u8, field.name, "_fmt")) //
-                    @field(config, field.name) = "";
+            inline for (@typeInfo(@This()).@"struct".field_names) |field_name| {
+                if (mem.endsWith(u8, field_name, "_fmt")) //
+                    @field(config, field_name) = "";
             }
         }
         const conf = config;
@@ -418,11 +417,13 @@ pub fn Custom(comptime config: Config) type {
         };
 
         /// Create an Option from a Valid Optional StructField or UnionField (`field`) with the provided FromConfig (`from_config`).
-        pub fn from(comptime field: anytype, from_config: FromConfig) ?@This() {
-            const FieldT = @TypeOf(field);
-            if (FieldT != std.builtin.Type.StructField and FieldT != std.builtin.Type.UnionField) //
-                @compileError("The provided `field` must be a StructField or UnionField but a '" ++ @typeName(FieldT) ++ "' was provided.");
-            const optl_info = @typeInfo(field.type);
+        pub fn from(comptime field: ValueT.TypeComponent, from_config: FromConfig) ?@This() {
+            const FieldT = field.T orelse {
+                if (from_config.ignore_incompatible) //
+                    return null;
+                @compileError("The provided `field` must have a Type, but an `anytype` Component was provided.");
+            };
+            const optl_info = @typeInfo(FieldT);
             //const optl =
             //    if (optl_info == .optional) optl_info.optional
             //    else if (optl_info == .array and @typeInfo(optl_info.array.child) == .optional) @typeInfo(optl_info.array.child).optional
@@ -448,7 +449,7 @@ pub fn Custom(comptime config: Config) type {
                         }) orelse return null,
                         inline else => {
                             if (!from_config.ignore_incompatible) //
-                                @compileError("The field '" ++ field.name ++ "' of type '" ++ @typeName(field.type) ++ "' is incompatible as it cannot be converted to a Valid Option or Value.") //
+                                @compileError("The field '" ++ field.name ++ "' of type '" ++ @typeName(FieldT) ++ "' is incompatible as it cannot be converted to a Valid Option or Value.") //
                             else return null;
                         },
                     }

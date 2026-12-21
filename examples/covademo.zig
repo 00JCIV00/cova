@@ -592,7 +592,7 @@ pub fn main(init: proc.Init) !void {
     const alloc = gpa.allocator();
     defer {
         if (gpa.deinit() != .ok) {
-            if (builtin.mode == .Debug and gpa.detectLeaks() > 0) //
+            if (builtin.mode == .debug and gpa.detectLeaks() > 0) //
                 log.err("Memory leak detected!", .{});
         } //
         else //

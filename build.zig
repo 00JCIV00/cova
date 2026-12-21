@@ -14,7 +14,6 @@ pub fn build(b: *Build) void {
     const optimize = b.standardOptimizeOption(.{});
     //const build_options = b.addOptions();
     const bin_name = b.option([]const u8, "name", "A name for the binary being created.");
-    b.exe_dir = "./bin";
 
     // Modules & Artifacts
     // - Lib Module
@@ -22,7 +21,7 @@ pub fn build(b: *Build) void {
         .root_source_file = b.path("src/cova.zig"),
     });
     // - Meta Module (for Docs and Tests)
-    const cova_meta_mod = b.addModule("cova", .{
+    const cova_meta_mod = b.createModule(.{
         .root_source_file = b.path("src/cova.zig"),
         .target = target,
         .optimize = optimize,
@@ -81,7 +80,12 @@ pub fn build(b: *Build) void {
             .root_module = ex_mod,
         });
         ex_mod.addImport("cova", cova_mod);
-        const build_ex_demo = b.addInstallArtifact(ex_exe, .{});
+        const build_ex_demo = b.addInstallArtifact(
+            ex_exe,
+            .{
+                .dest_dir = .{ .override = .{ .custom = "../bin" } },
+            },
+        );
         const build_ex_demo_step = b.step(example, "Build the '" ++ example ++ "' example (default: Debug)");
         build_ex_demo_step.dependOn(&build_ex_demo.step);
         // - Demo Meta Docs
@@ -182,7 +186,13 @@ fn createDocGenStep(
         .name = fmt.allocPrint(b.allocator, "cova_generator_{s}", .{ program_step.name }) catch @panic("OOM"),
         .root_module = cova_gen_mod,
     });
-    b.installArtifact(cova_gen_exe);
+    const cova_gen_artifact = b.addInstallArtifact(
+        cova_gen_exe,
+        .{
+            .dest_dir = .{ .override = .{ .custom = "../bin" } },
+        },
+    );
+    b.getInstallStep().dependOn(&cova_gen_artifact.step);
     cova_gen_exe.root_module.addImport("cova", cova_mod);
     cova_gen_exe.root_module.addImport("program", program_mod);
 
@@ -193,24 +203,25 @@ fn createDocGenStep(
     sub_conf_map.put(b.allocator, "tab_complete_config", null) catch @panic("OOM");
     sub_conf_map.put(b.allocator, "arg_template_config", null) catch @panic("OOM");
 
-    inline for (@typeInfo(generate.MetaDocConfig).@"struct".fields) |field| {
-        switch(@typeInfo(field.type)) {
+    const md_conf_info = @typeInfo(generate.MetaDocConfig).@"struct";
+    inline for (md_conf_info.field_names, md_conf_info.field_types) |field_name, FieldT| {
+        switch(@typeInfo(FieldT)) {
             .@"struct", .@"enum" => continue,
             .optional => |optl| {
                 switch (@typeInfo(optl.child)) {
                     .@"struct" => |struct_info| {
-                        const maybe_conf = @field(doc_gen_config, field.name);
+                        const maybe_conf = @field(doc_gen_config, field_name);
                         if (maybe_conf) |conf| {
                             const doc_conf_opts = b.addOptions();
-                            inline for (struct_info.fields) |s_field| {
-                                if (@typeInfo(s_field.type) == .@"enum") {
-                                    doc_conf_opts.addOption(usize, s_field.name, @intFromEnum(@field(conf, s_field.name)));
+                            inline for (struct_info.field_names, struct_info.field_types) |s_field_name, SFieldT| {
+                                if (@typeInfo(SFieldT) == .@"enum") {
+                                    doc_conf_opts.addOption(usize, s_field_name, @intFromEnum(@field(conf, s_field_name)));
                                     continue;
                                 }
-                                doc_conf_opts.addOption(s_field.type, s_field.name, @field(conf, s_field.name));
+                                doc_conf_opts.addOption(SFieldT, s_field_name, @field(conf, s_field_name));
                             }
                             doc_conf_opts.addOption(bool, "provided", true);
-                            sub_conf_map.put(b.allocator, field.name, doc_conf_opts) catch @panic("OOM");
+                            sub_conf_map.put(b.allocator, field_name, doc_conf_opts) catch @panic("OOM");
                         }
                         continue;
                     },
@@ -221,11 +232,11 @@ fn createDocGenStep(
                 if (ptr.child == generate.MetaDocConfig.MetaDocKind) {
                     var kinds_list: ArrayList(usize) = .empty;
                     defer kinds_list.deinit(b.allocator);
-                    for (@field(doc_gen_config, field.name)) |kind|
+                    for (@field(doc_gen_config, field_name)) |kind|
                         kinds_list.append(b.allocator, @intFromEnum(kind)) catch @panic("There was an issue with the Meta Doc Config.");
                     md_conf_opts.addOption(
                         []const usize,
-                        field.name,
+                        field_name,
                         kinds_list.toOwnedSlice(b.allocator) catch @panic("There was an issue with the Meta Doc Config."),
                     );
                     continue;
@@ -234,9 +245,9 @@ fn createDocGenStep(
             else => {},
         }
         md_conf_opts.addOption(
-            field.type,
-            field.name,
-            @field(doc_gen_config, field.name),
+            FieldT,
+            field_name,
+            @field(doc_gen_config, field_name),
         );
     }
     cova_gen_exe.root_module.addOptions("md_config_opts", md_conf_opts);
@@ -262,19 +273,18 @@ fn covaDep(b: *Build, args: anytype) *Build.Dependency {
     getDep: {
         const all_pkgs = @import("root").dependencies.packages;
         const pkg_hash = //
-            inline for (@typeInfo(all_pkgs).@"struct".decls) |decl| {
-                const pkg = @field(all_pkgs, decl.name);
+            inline for (@typeInfo(all_pkgs).@"struct".decl_names) |decl_name| {
+                const pkg = @field(all_pkgs, decl_name);
                 if (@hasDecl(pkg, "build_zig") and pkg.build_zig == @This()) //
-                    break decl.name;
-            }
+                    break decl_name;
+            } //
             else break :getDep;
-        const dep_name = depName: {
+        const dep_name = //
             for (b.available_deps) |dep| {
                 if (mem.eql(u8, dep[1], pkg_hash)) //
-                    break :depName dep[0];
-            }
+                    break dep[0];
+            } //
             else break :getDep;
-        };
         return b.dependency(dep_name, args);
     }
     debug.panic("'cova' is not a dependency of '{s}'", .{ b.pathFromRoot("build.zig.zon") });
